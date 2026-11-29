@@ -1,0 +1,177 @@
+{
+  "intervalMs": 1000,
+  "lan": {
+    "enabled": false,
+    "port": 8812
+  },
+  "display": {
+    "idleReturnSec": 0,
+    "orientation": "landscape",
+    "pixelShift": true,
+    "language": "pt-BR",
+    "keepAwake": false,
+    "openOnConnect": false,
+    "standby": "off",
+    "homeScreen": false
+  },
+  "night": {
+    "enabled": false
+  },
+  "claude": {
+    "phoneApprovals": false,
+    "onlyWhenAway": false
+  },
+  "shortcuts": [
+    {
+      "id": "calculator",
+      "label": "Calculadora",
+      "icon": "deck",
+      "cmd": "calc.exe"
+    },
+    {
+      "id": "explorer",
+      "label": "Arquivos",
+      "icon": "folder",
+      "cmd": "explorer.exe"
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "widgets": [
+        {
+          "id": "system",
+          "type": "meters",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        },
+        {
+          "id": "media",
+          "type": "media",
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        }
+      ],
+      "title": "Home"
+    },
+    {
+      "id": "gaming",
+      "widgets": [
+        {
+          "id": "steam-library",
+          "type": "steam-library",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "options": {
+            "allowLaunch": true
+          }
+        }
+      ],
+      "title": "Gaming"
+    },
+    {
+      "id": "deck",
+      "widgets": [
+        {
+          "id": "shortcuts",
+          "type": "shortcuts",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6
+        }
+      ],
+      "title": "Control Deck"
+    },
+    {
+      "id": "daily",
+      "widgets": [
+        {
+          "id": "calendar",
+          "type": "calendar",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 4
+        },
+        {
+          "id": "focus",
+          "type": "pomodoro",
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 4
+        },
+        {
+          "id": "forecast",
+          "type": "forecast",
+          "x": 0,
+          "y": 4,
+          "w": 6,
+          "h": 2
+        },
+        {
+          "id": "news",
+          "type": "feeds",
+          "x": 6,
+          "y": 4,
+          "w": 6,
+          "h": 2
+        }
+      ],
+      "title": "Daily"
+    }
+  ],
+  "weather": {
+    "city": "São Paulo",
+    "lat": -23.55,
+    "lon": -46.63,
+    "unit": "celsius"
+  },
+  "updates": {
+    "auto": false
+  },
+  "feeds": [
+    {
+      "name": "Folha",
+      "url": "https://feeds.folha.uol.com.br/mundo/rss091.xml",
+      "category": "Mundo"
+    },
+    {
+      "name": "DW Brasil",
+      "url": "https://rss.dw.com/rdf/rss-br-all",
+      "category": "Mundo"
+    },
+    {
+      "name": "RFI",
+      "url": "https://www.rfi.fr/br/rss",
+      "category": "Mundo"
+    },
+    {
+      "name": "Agência Brasil",
+      "url": "https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml",
+      "category": "Mundo"
+    },
+    {
+      "name": "Olhar Digital",
+      "url": "https://olhardigital.com.br/editorias/inteligencia-artificial/feed/",
+      "category": "IA"
+    },
+    {
+      "name": "MIT Tech Review",
+      "url": "https://mittechreview.com.br/feed/",
+      "category": "IA"
+    },
+    {
+      "name": "InfoMoney",
+      "url": "https://www.infomoney.com.br/tudo-sobre/inteligencia-artificial/feed/",
+      "category": "IA"
+    }
+  ]
+}

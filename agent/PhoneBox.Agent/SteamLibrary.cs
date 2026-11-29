@@ -107,7 +107,10 @@ public sealed class VdfNode
 /// <param name="State">ready, update (waiting for an update), updating (downloading or installing) or paused.</param>
 /// <param name="Progress">0–1 while an update or download is known to be under way, else null.</param>
 /// <param name="LastPlayed">Unix seconds; 0 = never.</param>
-public sealed record SteamGame(string Id, string Name, long LastPlayed, double SizeGb, string State, double? Progress, bool Cover);
+/// <param name="Icon">Games outside Steam (<see cref="OtherGames"/>): the program's icon as a PNG data URI.</param>
+/// <param name="Other">True for a game outside Steam: shown read-only, never started from the phone.</param>
+/// <param name="AvgFps">Games outside Steam: average FPS of the last session the collector measured.</param>
+public sealed record SteamGame(string Id, string Name, long LastPlayed, double SizeGb, string State, double? Progress, bool Cover, string? Icon = null, bool Other = false, double? AvgFps = null);
 
 /// <summary>An installed game in the settings page's favorites picker.</summary>
 public sealed record SteamPick(string Id, string Name);

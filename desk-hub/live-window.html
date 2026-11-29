@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeskHub · Janela ao vivo</title>
+<style>body{margin:0;background:#10141c;color:white;font:16px system-ui}video{width:100%;max-height:73vh}button,pre{margin:8px}pre{white-space:pre-wrap}</style>
+<button>Iniciar transmissão</button><video muted playsinline></video><pre role="status"></pre>
+<script>
+const d=document,v=d.querySelector('video'), status=d.querySelector('pre');
+const codec='video/mp4; codecs="avc1.42C01E"';
+const mod=16777216;
+const c=d.createElement('canvas');c.width=640;c.height=80;
+const cx=c.getContext('2d',{willReadFrequently:true});
+async function clockOffset(){
+ let best={rtt:Infinity,delta:0};
+ for(let i=0;i<5;i++){let a=Date.now();let remote=await (await fetch('/clock')).json();let b=Date.now();if(b-a<best.rtt)best={rtt:b-a,delta:remote-((a+b)/2)};}
+ return best;
+}
+function estimate(clock){
+ cx.drawImage(v,0,0,640,80,0,0,640,80);
+ const data=cx.getImageData(0,0,640,80).data;
+ for(let y=6;y<70;y+=3){
+  for(let x=3;x<70;x++){
+   const at=(y*640+x)*4;
+   if(data[at]<170||data[at+1]>65||data[at+2]>65)continue;
+   let stamp=0;
+   for(let k=0;k<24;k++)stamp=stamp*2+(data[(y*640+x+24+k*12)*4]>150?1:0);
+   const delay=((Math.round(Date.now()+clock.delta)-stamp)%mod+mod)%mod;
+   if(delay<10000)return delay;
+   break;
+  }
+ }
+ return null;
+}
+d.querySelector('button').onclick=async(e)=>{
+ e.target.disabled=true;
+ const result={};
+ try{
+  result.android=/Android/.test(navigator.userAgent);
+  result.codec=codec;result.support=typeof MediaSource!=='undefined'&&MediaSource.isTypeSupported(codec);
+  if(!result.support)throw Error('MSE AVC indisponível');
+  const clock=await clockOffset();result.clockRttMs=clock.rtt;
+  const src=new MediaSource();v.src=URL.createObjectURL(src);
+  await new Promise(r=>src.addEventListener('sourceopen',r,{once:true}));
+  const sb=src.addSourceBuffer(codec);
+  const t=performance.now();
+  const reader=(await fetch('/stream')).body.getReader();
+  let started=false, append=async(buffer)=>new Promise((resolve,reject)=>{
+   sb.addEventListener('updateend',resolve,{once:true});
+   try{sb.appendBuffer(buffer);}catch(err){reject(err);}
+  });
+  let wait=0;v.addEventListener('waiting',()=>wait++);
+  const samples=[];
+  const monitor=setInterval(()=>{if(v.readyState>=2&&!v.paused){const ms=estimate(clock);if(ms!==null)samples.push(ms);}},500);
+  try{
+   for(;;){const {value,done}=await reader.read();if(done)break;await append(value);if(!started&&sb.buffered.length){started=true;v.play().catch(()=>{});v.addEventListener('playing',()=>{result.startupMs=Math.round(performance.now()-t);},{once:true});}}
+   src.endOfStream();
+   if(started&&!v.ended)await Promise.race([new Promise(r=>v.addEventListener('ended',r,{once:true})),new Promise(r=>setTimeout(r,4500))]);
+  }finally{clearInterval(monitor);}
+  const quality=v.getVideoPlaybackQuality();
+  result.decoded=quality.totalVideoFrames;result.dropped=quality.droppedVideoFrames;
+  result.playedSeconds=Number(v.currentTime.toFixed(2));result.waitEvents=wait;
+  result.latencyMs=samples;
+ }catch(err){result.error=err.message;}
+ status.textContent=JSON.stringify(result);
+ await fetch('/result',{method:'POST',body:JSON.stringify(result)});
+};
+</script>

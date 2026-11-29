@@ -27,6 +27,8 @@
 
   <ItemGroup Condition="$(TargetFramework.Contains('-windows'))">
     <PackageReference Include="NAudio" Version="3.3.0" />
+    <!-- UI Automation (System.Windows.Automation) finds the video player inside the browser window -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
   </ItemGroup>
 
   <PropertyGroup Condition="!$(TargetFramework.Contains('-windows'))">
@@ -40,7 +42,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="!$(TargetFramework.Contains('-windows'))">
-    <Compile Remove="Tray.cs;JobObject.cs;AudioControl.cs;MediaMonitor.cs" />
+    <Compile Remove="Tray.cs;JobObject.cs;AudioControl.cs;MediaMonitor.cs;ScreenShare.cs" />
     <EmbeddedResource Remove="TrayStrings*.resx" />
   </ItemGroup>
 

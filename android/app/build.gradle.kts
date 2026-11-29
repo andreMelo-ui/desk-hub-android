@@ -14,11 +14,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "net.oxog.phonebox.deskpanel"
+        applicationId = "net.oxog.phonebox.deskpanel.lab"
         minSdk = 21 // Android 5.0; see CONTRIBUTING.md before changing it
         targetSdk = 35
         versionCode = 51
-        versionName = "0.9.30"
+        versionName = "0.1.0-lab"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

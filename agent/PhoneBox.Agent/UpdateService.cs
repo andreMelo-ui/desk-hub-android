@@ -36,6 +36,14 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     private volatile string[] _phoneRetry = [];
     private volatile string? _phoneRetryFor;
 
+    /// <summary>
+    /// Whether this service may reach GitHub, install a phone app over adb or replace the agent. Off, and nothing in the Alpha
+    /// turns it on: the Alpha agent never updates itself or any phone. (An earlier lab build did run this service: it downloaded
+    /// the installed PhoneBox's release APK and checked its phone app every minute, ready to update it.) Only the tests of the
+    /// updater itself switch it on.
+    /// </summary>
+    internal bool Enabled { get; set; }
+
     /// <summary>Android app version reported by the Android client.</summary>
     public static volatile string? AppVersion;
 
@@ -95,6 +103,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
+        if (!Enabled) { log.LogInformation("updates are disabled in the Alpha lab build"); return; }
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("PhoneBox/" + AppPaths.Version);
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         CleanupOldFiles();
@@ -117,6 +126,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
 
     public async Task CheckAsync(CancellationToken ct = default)
     {
+        if (!Enabled) return;
         await _gate.WaitAsync(ct);
         try { await CheckCoreAsync(ct); }
         finally { _gate.Release(); }
@@ -151,6 +161,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     /// <param name="automatic">Called by the once-a-minute loop: an app update that already failed for this release is not tried again by itself.</param>
     public async Task ApplyAsync(CancellationToken ct = default, bool automatic = false)
     {
+        if (!Enabled) return;
         var s = Status();
         if (!s.AppUpdate && !s.AgentUpdate) return;
         if (!await _gate.WaitAsync(0, ct)) return;
@@ -201,6 +212,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     /// </summary>
     public async Task<string?> InstallAppAsync(CancellationToken ct = default)
     {
+        if (!Enabled) return "Disabled in the Alpha lab build: install and update only with the signed lab artifacts.";
         var targets = adb.MissingApp.Where(cfg.Get().UsesUsbDevice).ToArray();
         if (targets.Length == 0) return "no connected phone is missing the app";
         if (!await _gate.WaitAsync(0, ct)) return "an update is already running";

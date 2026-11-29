@@ -65,6 +65,8 @@ class MainActivity : Activity(), SensorEventListener {
     private lateinit var web: WebView
     /** False when Android could not start its WebView (#385): the activity then only shows why. */
     private val hasWeb get() = ::web.isInitialized
+    /** Desk Hub Alpha: fundo de vídeo da tela de repouso, tocado fora do WebView (ver WallpaperLayer). */
+    private var wallpaper: WallpaperLayer? = null
     private val panelLanguageTag = Regex("auto|[a-z]{2}(-[A-Za-z]{2,4})?")
     private val panelPreferences by lazy { getSharedPreferences("panel-ui", MODE_PRIVATE) }
 
@@ -440,7 +442,14 @@ class MainActivity : Activity(), SensorEventListener {
             return
         }
         web.setBackgroundColor(0xFF000000.toInt())
-        setContentView(web)
+        val root = android.widget.FrameLayout(this)
+        root.addView(web, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val layer = WallpaperLayer(this) { reason ->
+            if (!destroyed) web.evaluateJavascript("window.DeskHubAlpha&&window.DeskHubAlpha.wallpaperClosed&&window.DeskHubAlpha.wallpaperClosed('$reason')", null)
+        }
+        wallpaper = layer
+        root.addView(layer.view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(root)
 
         with(web.settings) {
             javaScriptEnabled = true
@@ -647,6 +656,7 @@ class MainActivity : Activity(), SensorEventListener {
     override fun onBackPressed() {
         // Kiosk behaviour: Back does not leave the app, it returns to the first page.
         if (!hasWeb) return super.onBackPressed() // nothing to return to without the panel
+        if (wallpaper?.visible == true) { wallpaper?.hide(); web.evaluateJavascript("window.DeskHubAlpha&&window.DeskHubAlpha.wallpaperClosed&&window.DeskHubAlpha.wallpaperClosed('toque')", null); return }
         web.evaluateJavascript("window.onAndroidBack && window.onAndroidBack()", null)
     }
 
@@ -662,6 +672,7 @@ class MainActivity : Activity(), SensorEventListener {
         // The agent's wake can reach us here before the lock screen is gone; dismiss it, but only inside a
         // wake the agent started (standbyDismissKeyguard checks), never on a plain resume.
         standbyDismissKeyguard()
+        wallpaper?.resume()
         web.onResume()
         web.evaluateJavascript("window.onAppPause && window.onAppPause(false)", null) // the panel catches up at once
         stream.start()
@@ -681,6 +692,7 @@ class MainActivity : Activity(), SensorEventListener {
         dictation.cancel(0) // the microphone is never left open behind another app or a dark screen
         sensors?.unregisterListener(this)
         stream.stop()
+        wallpaper?.pause()
         // WebView.onPause() leaves JavaScript running: tell the panel to stop polling and refreshing while nobody sees it
         if (hasWeb) {
             web.evaluateJavascript("window.onAppPause && window.onAppPause(true)", null)
@@ -692,6 +704,7 @@ class MainActivity : Activity(), SensorEventListener {
     override fun onDestroy() {
         destroyed = true
         resumed = false
+        wallpaper?.hide()
         standbyDestroyed = true
         standbyHandler.removeCallbacks(standbyTick)
         standbyPowerReceiver?.let { runCatching { unregisterReceiver(it) } }
@@ -793,6 +806,26 @@ class MainActivity : Activity(), SensorEventListener {
             }
             if (panelPreferences.getString("language", null) != language)
                 panelPreferences.edit().putString("language", language).apply()
+        }
+
+        /** Desk Hub Alpha: nomes dos fundos de vídeo disponíveis (JSON). */
+        @JavascriptInterface
+        fun wallpapers(key: String): String = if (!ok(key)) "[]" else wallpaper?.names()?.toString() ?: "[]"
+
+        @JavascriptInterface
+        fun showWallpaper(key: String, name: String, withClock: Boolean, offsetMinutes: Int) {
+            if (!ok(key)) return
+            runOnUiThread {
+                val layer = wallpaper
+                if (layer == null || !layer.show(name, withClock, offsetMinutes))
+                    web.evaluateJavascript("window.DeskHubAlpha&&window.DeskHubAlpha.wallpaperClosed&&window.DeskHubAlpha.wallpaperClosed('indisponivel')", null)
+            }
+        }
+
+        @JavascriptInterface
+        fun hideWallpaper(key: String) {
+            if (!ok(key)) return
+            runOnUiThread { wallpaper?.hide() }
         }
 
         /** Screen brightness 0..1; a negative value returns control to the system setting. */
@@ -999,7 +1032,7 @@ class MainActivity : Activity(), SensorEventListener {
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private const val PANEL_HEADER = "X-PhoneBox-Panel"
         private val READ_ONLY_IMAGES = setOf("/agent/api/art", "/agent/api/procs/icon", "/agent/api/controls/radio-logo", "/agent/api/apps/icon", "/agent/api/discord/img", "/agent/api/shortcuts/icon",
-            "/agent/api/steam/cover", "/agent/api/wallpaper")
+            "/agent/api/steam/cover", "/agent/api/wallpaper", "/agent/api/simpmusic/img")
         private fun FORBIDDEN() = WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", NO_STORE, java.io.ByteArrayInputStream(ByteArray(0)))
     }
 }

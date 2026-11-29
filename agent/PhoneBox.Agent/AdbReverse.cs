@@ -4,16 +4,16 @@ using System.Text.Json;
 namespace PhoneBox.Agent;
 
 /// <summary>
-/// While a phone is connected over USB, keeps an "adb reverse tcp:8765 tcp:&lt;USB port&gt;" rule in place so that
-/// 127.0.0.1:8765 on the phone reaches this agent's USB port, and reads the key the phone's app sends there (see
+/// While a phone is connected over USB, keeps an "adb reverse tcp:8810 tcp:&lt;USB port&gt;" rule in place so that
+/// 127.0.0.1:8810 on the phone reaches this agent's USB port, and reads the key the phone's app sends there (see
 /// <see cref="UsbLink"/>). When a phone is newly plugged in, wakes it and opens the panel
 /// (unless Settings › Display › open on connect is off).
 /// </summary>
 public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEndpoint? endpoint = null, UsbLink? usb = null,
     IHostApplicationLifetime? lifetime = null) : BackgroundService
 {
-    public const string PanelActivity = "net.oxog.phonebox.deskpanel/.MainActivity";
-    private const string HomeAlias = "net.oxog.phonebox.deskpanel/.HomeAlias";
+    public const string PanelActivity = "net.oxog.phonebox.deskpanel.lab/net.oxog.phonebox.deskpanel.MainActivity";
+    private const string HomeAlias = "net.oxog.phonebox.deskpanel.lab/net.oxog.phonebox.deskpanel.HomeAlias";
     private readonly HashSet<string> _homeSet = [];
     private readonly HashSet<string> _awakeSet = [];
     /// <summary>Phones this agent process has already woken since it started (see LightPanel).</summary>
@@ -22,8 +22,17 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
 
     /// <summary>Connected phones that do not have the PhoneBox app yet (installed from Settings, e.g. after winget / Scoop).</summary>
     public string[] MissingApp => _missingApp;
-    private const string Rule = "tcp:8765";
-    private string TargetRule => $"tcp:{usb?.Port ?? endpoint?.Port ?? 8765}";
+    // The phone-side port of the lab app (AgentLink.USB_BASE). The official PhoneBox app uses 8765 and is never touched:
+    // only this exact rule is set, listed and removed, never "--remove-all", and the shared adb server is never stopped.
+    private const string Rule = "tcp:8810";
+    private string TargetRule => $"tcp:{usb?.Port ?? endpoint?.Port ?? new AgentEndpoint().Port}";
+
+    /// <summary>
+    /// Whether this agent may stop and restart the adb server when it stops answering. Off, and nothing in the agent turns it
+    /// on: the Alpha shares its adb server with the installed PhoneBox, whose phone a restart would cut off. Only the
+    /// tests that cover the restart machinery itself switch it on.
+    /// </summary>
+    internal bool AllowSharedAdbServerRestart { get; set; }
     private readonly Dictionary<string, long> _keyTriedAt = []; // serial -> when its key was last asked for (Ensure only)
     private readonly HashSet<string> _oldApp = [];              // phones already told that their app is too old
     private readonly HashSet<string> _reverseSet = [];          // phones whose reverse rule this agent set (read only for Android 5 and 6)
@@ -253,6 +262,12 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
     /// </summary>
     internal async Task RestartAdbServerAsync(string adb, CancellationToken ct)
     {
+        if (!AllowSharedAdbServerRestart)
+        {
+            log.LogWarning("adb server has not answered for a minute; the Alpha agent leaves the shared adb server alone "
+                + "(it also serves the installed PhoneBox). Restart it yourself if needed.");
+            return;
+        }
         if (AdbServerPort() is not { } port)
         {
             // ADB_SERVER_SOCKET or ANDROID_ADB_SERVER_ADDRESS: a server somewhere else, not ours to restart
@@ -705,7 +720,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
         catch (TimeoutException)
         {
             if (_restarted) { _restarted = false; log.LogWarning("adb server still does not answer after the restart"); }
-            if (RestartDue(Environment.TickCount64)) await RestartAdbServerAsync(adb, ct);
+            if (RestartDue(Environment.TickCount64)) await RestartAdbServerAsync(adb, ct); // a warning only, unless AllowSharedAdbServerRestart
             throw;
         }
         if (_restarted) { _restarted = false; log.LogInformation("adb server answers again after the restart"); }
@@ -814,7 +829,7 @@ public sealed class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log, AgentEn
                 continue;
             }
             // is the app there at all? (the agent may have been installed on its own, with winget or Scoop)
-            var installed = (await Adb(adb, ["-s", d, "shell", "pm", "path", "net.oxog.phonebox.deskpanel"], ct, anyExit: true)).Contains("package:");
+            var installed = (await Adb(adb, ["-s", d, "shell", "pm", "path", UsbLink.Package], ct, anyExit: true)).Contains("package:");
             _missingApp = installed ? _missingApp.Where(x => x != d).ToArray() : _missingApp.Union([d]).ToArray();
             if (!installed) { Report($"{d}: the PhoneBox app is not installed (Settings › General › Install the phone app)"); continue; }
             if (!keyed) await ReadKeyAsync(adb, d, ct);

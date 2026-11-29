@@ -56,3 +56,5 @@ tools/ui-tests/test-results/
 
 *.log
 *.txt
+# Desk Hub: o arquivo onde o usuário cola o token do Notion nunca entra no Git
+desk-hub/conectar-notion/*.txt

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 60,
+            "command": "curl.exe -s --noproxy 127.0.0.1 --max-time 60 -X POST http://127.0.0.1:8810/api/hooks/claude/permission -H \"Content-Type: application/json\" --data-binary \"@-\""
+          }
+        ]
+      }
+    ]
+  }
+}

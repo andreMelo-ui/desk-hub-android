@@ -621,7 +621,7 @@ nav a.on::before { color: var(--accent); }
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="calCard">
         <h3 data-i18n="s.calendars.title">Calendars</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n-html="s.cal.hint">For the <b>Agenda</b> widget and calendar rules. Paste an iCalendar (ICS) address:
           Google Calendar › Settings › your calendar › <i>Secret address in iCal format</i>; Outlook › Settings › Calendar › Shared calendars ›
@@ -711,6 +711,15 @@ nav a.on::before { color: var(--accent); }
         <div class="grid2">
           <div class="field"><label for="steamProfileInput" data-i18n="s.steam.id">SteamID64 or profile URL</label><input id="steamProfileInput" type="text" data-bind="steam.steamId" autocomplete="off" spellcheck="false" placeholder="76561198000000000"></div>
           <div class="field"><label for="steamApiKeyInput" data-i18n="s.steam.key">User Web API key</label><input id="steamApiKeyInput" type="password" data-bind="steam.apiKey" autocomplete="off"></div>
+        </div>
+      </div>
+
+      <div class="card" id="notionCard">
+        <h3>Notion (checklist do Desk Hub)</h3>
+        <p class="hint" style="margin:0 0 12px">Mostra no Planner as tarefas de um banco do Notion e deixa marcar, desmarcar e adicionar pelo celular. O token fica só neste computador e nunca vai para o celular. Passo a passo: (1) em notion.so/profile/integrations crie uma integração interna e copie o token; (2) no banco de tarefas, menu ••• › Conexões › adicione essa integração; (3) cole abaixo o token e o endereço do banco. O banco precisa ter uma propriedade de título e uma de Caixa de seleção (Checkbox).</p>
+        <div class="grid2">
+          <div class="field"><label for="notionTokenInput">Token da integração</label><input id="notionTokenInput" type="password" data-bind="notion.token" autocomplete="off" spellcheck="false" placeholder="ntn_… ou secret_…"></div>
+          <div class="field"><label for="notionDbInput">Endereço (ou ID) do banco</label><input id="notionDbInput" type="text" data-bind="notion.databaseId" autocomplete="off" spellcheck="false" placeholder="https://www.notion.so/…"></div>
         </div>
       </div>
 
@@ -4095,12 +4104,13 @@ async function loadInfo() {
 // The form reads every section it binds and renders, so a config without one — an older export, or a
 // hand-trimmed paste in Apply JSON — gets the same defaults a fresh load does before anything renders.
 function fillDefaults() {
-  cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
+  cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: false, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
   cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
     showSeconds: true, weekStart: 'monday', vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
   cfg.charge ??= { enabled: false, min: 50, max: 80, method: 'ha' };
   cfg.steam ??= { enabled: false };
+  cfg.notion ??= {};
   cfg.stocks ??= [];
   cfg.workBuddy = { sessions: false, phoneApprovals: false, onlyWhenAway: false, timeoutSec: 90, ...cfg.workBuddy };
 }
@@ -4346,6 +4356,12 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 route();
+// o botão "Conectar no PC" do celular abre esta página com ?abrir=notion ou ?abrir=calendar: leva até o cartão certo
+{
+  const alvo = { notion: 'notionCard', calendar: 'calCard' }[new URLSearchParams(location.search).get('abrir') || ''];
+  const el = alvo && document.getElementById(alvo);
+  if (el) setTimeout(() => { el.scrollIntoView({ block: 'start' }); el.style.outline = '2px solid #e6c36a'; el.style.outlineOffset = '2px'; }, 600);
+}
 applyLanguageUi(window.PhoneBoxI18n?.getPref() || 'auto');
 fitLeads();
 load();

@@ -263,7 +263,7 @@ b47da3d09583268d7bacef2d4375555313bf455af8a3ab16fd4d7ee95082826e  PhoneBoxAgent-
                 """;
 
             var httpField = typeof(UpdateService).GetField("_http", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            var svc = new UpdateService(cfg, adb, new NoopLifetime(), NullLogger<UpdateService>.Instance) { DownloadsDir = Path.Combine(dir, "dl1") };
+            var svc = new UpdateService(cfg, adb, new NoopLifetime(), NullLogger<UpdateService>.Instance) { DownloadsDir = Path.Combine(dir, "dl1"), Enabled = true };
             httpField.SetValue(svc, new HttpClient(new FakeReleaseHandler(relJson, apkBytes, sums)));
 
             UpdateService.AppVersion = "0.0.1";
@@ -297,7 +297,7 @@ b47da3d09583268d7bacef2d4375555313bf455af8a3ab16fd4d7ee95082826e  PhoneBoxAgent-
             Assert.False(svc.Status().AppUpdate);
             Assert.Equal(ver, UpdateService.AppVersion);
 
-            var svc2 = new UpdateService(cfg, adb, new NoopLifetime(), NullLogger<UpdateService>.Instance) { DownloadsDir = Path.Combine(dir, "dl2") };
+            var svc2 = new UpdateService(cfg, adb, new NoopLifetime(), NullLogger<UpdateService>.Instance) { DownloadsDir = Path.Combine(dir, "dl2"), Enabled = true };
             httpField.SetValue(svc2, new HttpClient(new FakeReleaseHandler(relJson, apkBytes, sums, () => devicesField.SetValue(adb, Array.Empty<string>()))));
             UpdateService.AppVersion = "0.0.1";
             devicesField.SetValue(adb, new[] { "SER1" });
@@ -308,7 +308,7 @@ b47da3d09583268d7bacef2d4375555313bf455af8a3ab16fd4d7ee95082826e  PhoneBoxAgent-
 
             // A fails, B installs; B then reports the new app while A is unplugged. The next apply has nothing to
             // install, and A's update is still pending: the reason it failed must stay next to it.
-            var svc3 = new UpdateService(cfg, adb, new NoopLifetime(), NullLogger<UpdateService>.Instance) { DownloadsDir = Path.Combine(dir, "dl3") };
+            var svc3 = new UpdateService(cfg, adb, new NoopLifetime(), NullLogger<UpdateService>.Instance) { DownloadsDir = Path.Combine(dir, "dl3"), Enabled = true };
             httpField.SetValue(svc3, new HttpClient(new FakeReleaseHandler(relJson, apkBytes, sums)));
             File.WriteAllText(modePath, "SERA");
             UpdateService.AppVersion = "0.0.1";
@@ -381,7 +381,7 @@ b47da3d09583268d7bacef2d4375555313bf455af8a3ab16fd4d7ee95082826e  PhoneBoxAgent-
                   ]
                 }
                 """;
-            var svc = new UpdateService(cfg, adb, new NoopLifetime(), NullLogger<UpdateService>.Instance) { DownloadsDir = Path.Combine(dir, "dl") };
+            var svc = new UpdateService(cfg, adb, new NoopLifetime(), NullLogger<UpdateService>.Instance) { DownloadsDir = Path.Combine(dir, "dl"), Enabled = true };
             typeof(UpdateService).GetField("_http", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(svc, new HttpClient(new FakeReleaseHandler(relJson, apkBytes, sums)));
 
@@ -429,6 +429,48 @@ b47da3d09583268d7bacef2d4375555313bf455af8a3ab16fd4d7ee95082826e  PhoneBoxAgent-
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(sums, Encoding.UTF8, "text/plain") });
             onApk?.Invoke();
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(apk) });
+        }
+    }
+
+    /// <summary>The Alpha agent never checks, downloads or installs: not by itself and not when asked.</summary>
+    [Fact]
+    public async Task TheAlphaUpdaterDoesNothingByDefault()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "dh-upd-off-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var cfgPath = Path.Combine(dir, "config.json");
+            File.WriteAllText(cfgPath, JsonSerializer.Serialize(new { updates = new { auto = true } })); // even when the config asks for it
+            var cfg = new ConfigStore(cfgPath);
+            var adb = new AdbReverse(cfg, NullLogger<AdbReverse>.Instance);
+            var requests = 0;
+            var svc = new UpdateService(cfg, adb, new NoopLifetime(), NullLogger<UpdateService>.Instance) { DownloadsDir = Path.Combine(dir, "dl") };
+            typeof(UpdateService).GetField("_http", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(svc, new HttpClient(new CountingHandler(() => requests++)));
+            Assert.False(svc.Enabled);
+
+            await svc.CheckAsync();
+            await svc.ApplyAsync(automatic: true);
+            Assert.Contains("Disabled in the Alpha", await svc.InstallAppAsync());
+            await svc.StartAsync(CancellationToken.None); // the hosted loop, should it ever be registered again
+            await svc.ExecuteTask!;
+
+            Assert.Equal(0, requests);
+            Assert.Null(svc.Status().Latest);
+            Assert.Null(svc.Status().LastCheck);
+            Assert.False(Directory.Exists(Path.Combine(dir, "dl")));
+            await svc.StopAsync(CancellationToken.None);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    private sealed class CountingHandler(Action onRequest) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            onRequest();
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
         }
     }
 

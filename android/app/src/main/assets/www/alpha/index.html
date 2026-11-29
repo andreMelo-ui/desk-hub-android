@@ -1,0 +1,14 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desk Hub Alpha</title><link rel="icon" href="data:,"><link rel="stylesheet" href="visual.css"><link rel="stylesheet" href="alpha-native.css"></head>
+<body class="device pulse"><main class="lab">
+<div class="frame" id="frame"><div class="app" id="app" data-mode="studio" data-page="home">
+<aside class="rail" id="rail" aria-label="Navegação"></aside>
+<main class="main"><header class="head"><h2 id="heading">Home</h2><div class="status" id="status"></div></header>
+<nav id="sub" class="sub" hidden aria-label="Subpáginas"></nav><section id="content" class="content"></section></main>
+<div class="ambient" id="ambient" hidden role="button" tabindex="0" aria-label="Sair do repouso"><div class="ambientclock"><div class="clock" data-clock></div></div><span class="hint">Toque para voltar</span></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+<div class="dialog"><h3 id="modal-title"></h3><p id="modal-body"></p>
+<div class="grid g2"><button class="action deny" id="modal-cancel">Agora não</button><button class="action" id="modal-ok"></button></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div></div></div></main>
+<script type="module" src="app.js"></script></body></html>

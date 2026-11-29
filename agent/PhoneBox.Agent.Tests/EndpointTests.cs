@@ -8,10 +8,30 @@ public sealed class EndpointTests
     {
         var standard = AgentEndpoint.FromArgs([]);
         var isolated = AgentEndpoint.FromArgs(["--config", "test.json", "--port", "18765"]);
-        Assert.Equal(8765, standard.Port);
-        Assert.Equal(@"Local\PhoneBox.Agent", standard.MutexName);
+        Assert.Equal(8810, standard.Port);
+        Assert.Equal(@"Local\DeskHubAlpha.Agent.8810", standard.MutexName);
         Assert.Equal("http://127.0.0.1:18765/", isolated.SettingsUrl);
         Assert.NotEqual(standard.MutexName, isolated.MutexName);
+    }
+
+    [Fact]
+    public void TheAlphaSharesNeitherPortMutexNorProfileWithTheInstalledPhoneBox()
+    {
+        Assert.NotEqual(AgentEndpoint.OfficialPort, new AgentEndpoint().Port);
+        Assert.NotEqual(@"Local\PhoneBox.Agent", new AgentEndpoint().MutexName);
+        Assert.NotEqual(@"Local\PhoneBox.Agent.8765", new AgentEndpoint().MutexName);
+        Assert.Equal("DeskHubAlpha", AppPaths.AppName);
+        Assert.EndsWith("DeskHubAlpha", AppPaths.ConfigDir);
+        Assert.EndsWith("DeskHubAlpha", AppPaths.LocalDir);
+        Assert.EndsWith("DeskHubAlpha.lnk", AppPaths.StartupShortcut);
+    }
+
+    [Fact]
+    public void ThePortOfTheInstalledPhoneBoxCannotBeChosen()
+    {
+        var error = Assert.Throws<ArgumentException>(() => AgentEndpoint.FromArgs(["--port", "8765"]));
+        Assert.Contains("installed PhoneBox", error.Message);
+        Assert.Equal(8766, AgentEndpoint.FromArgs(["--port", "8766"]).Port);
     }
 
     [Theory]

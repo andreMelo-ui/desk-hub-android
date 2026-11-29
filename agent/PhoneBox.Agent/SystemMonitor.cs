@@ -407,7 +407,12 @@ public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStor
         return !(d.Contains("Virtual", StringComparison.OrdinalIgnoreCase) || d.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase)
             || d.Contains("vEthernet", StringComparison.OrdinalIgnoreCase) || d.Contains("VMware", StringComparison.OrdinalIgnoreCase)
             || d.Contains("WSL", StringComparison.OrdinalIgnoreCase) || d.Contains("TAP", StringComparison.Ordinal)
-            || d.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase));
+            || d.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase)
+            // .NET 10 also lists the driver's filter layers of each adapter as Ethernet ("Ethernet-WFP Native MAC Layer LightWeight Filter-0000",
+            // "...-QoS Packet Scheduler-0000", "...-WFP 802.3 MAC Layer LightWeight Filter-0000"). They repeat the adapter's bytes, so counting
+            // them multiplied the traffic (about 4x on a wired PC: 803 MB measured against 201 MB really received).
+            || d.Contains("LightWeight Filter", StringComparison.OrdinalIgnoreCase) || d.Contains("Packet Scheduler", StringComparison.OrdinalIgnoreCase)
+            || d.Contains("MAC Layer", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Connected adapters for Settings › Ping & network (names and descriptions only; local page).</summary>

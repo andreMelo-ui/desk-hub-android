@@ -50,13 +50,16 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
     }
 
     private void SessionChanged(GlobalSystemMediaTransportControlsSessionManager sender, CurrentSessionChangedEventArgs args) => Interlocked.Increment(ref _revision);
-    private void PropertiesChanged(GlobalSystemMediaTransportControlsSession sender, MediaPropertiesChangedEventArgs args) => Interlocked.Increment(ref _revision);
+    private void PropertiesChanged(GlobalSystemMediaTransportControlsSession sender, MediaPropertiesChangedEventArgs args) { Interlocked.Increment(ref _revision); PollSoon(); }
+    private void InfoChanged(GlobalSystemMediaTransportControlsSession sender, PlaybackInfoChangedEventArgs args) => PollSoon();
+    // The player announces a pause, a play or a new track: read it now instead of at the next 1 s tick (the phone waited up to a second more).
+    private void PollSoon() => _ = Task.Run(async () => { try { await Poll(); } catch { } });
     private void Observe(GlobalSystemMediaTransportControlsSession? session)
     {
         if (ReferenceEquals(session, _observed)) return;
-        if (_observed is not null) _observed.MediaPropertiesChanged -= PropertiesChanged;
+        if (_observed is not null) { _observed.MediaPropertiesChanged -= PropertiesChanged; _observed.PlaybackInfoChanged -= InfoChanged; }
         _observed = session;
-        if (_observed is not null) _observed.MediaPropertiesChanged += PropertiesChanged;
+        if (_observed is not null) { _observed.MediaPropertiesChanged += PropertiesChanged; _observed.PlaybackInfoChanged += InfoChanged; }
     }
 
     private async Task Poll(CancellationToken ct = default)
@@ -72,9 +75,27 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         }
     }
 
+    // Keep transport and visual metadata on the same active Windows player.
+    private GlobalSystemMediaTransportControlsSession? SelectSession()
+    {
+        if (_mgr is null) return null;
+        var current = _mgr.GetCurrentSession();
+        if (Playing(current)) return current;
+        var active = _mgr.GetSessions().Where(Playing).ToList();
+        return active.FirstOrDefault(session => session.SourceAppUserModelId == _observed?.SourceAppUserModelId)
+            ?? active.FirstOrDefault()
+            ?? current;
+    }
+
+    private static bool Playing(GlobalSystemMediaTransportControlsSession? session)
+    {
+        try { return session?.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; }
+        catch (System.Runtime.InteropServices.COMException) { return false; }
+    }
+
     private async Task PollCore(CancellationToken ct)
     {
-        var s = _mgr!.GetCurrentSession();
+        var s = SelectSession();
         Observe(s);
         if (s is null) { _snap = null; _art.Clear(); return; }
         var revision = Interlocked.Read(ref _revision);
@@ -108,8 +129,11 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
         if (dur > TimeSpan.Zero && pos > dur) pos = dur;
         if (pos < TimeSpan.Zero) pos = TimeSpan.Zero;
 
+        var app = MediaAppName.Friendly(s.SourceAppUserModelId);
+        var estimated = false;   // a player whose session publishes no length stays without one (the phone shows a read-only bar)
+
         _snap = new MediaSnapshot(
-            App: MediaAppName.Friendly(s.SourceAppUserModelId),
+            App: app,
             Title: props.Title ?? "",
             Artist: props.Artist ?? "",
             Album: props.AlbumTitle ?? "",
@@ -117,12 +141,12 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
             PosMs: (long)pos.TotalMilliseconds,
             DurMs: (long)Math.Max(0, dur.TotalMilliseconds),
             ArtId: Art is null ? 0 : _art.Id,
-            CanSeek: pb.Controls.IsPlaybackPositionEnabled) { SampledAt = sampledAt };
+            CanSeek: !estimated && pb.Controls.IsPlaybackPositionEnabled) { SampledAt = sampledAt, Estimated = estimated };
     }
 
     public async Task<bool> Control(string action, long? ms)
     {
-        var s = _mgr?.GetCurrentSession();
+        var s = SelectSession();
         if (s is null)
         {
             // No session: send the media key instead (wakes up Spotify, for example).
@@ -137,13 +161,30 @@ public sealed class MediaMonitor(ILogger<MediaMonitor> log) : BackgroundService
             "seek" when ms is { } m => await s.TryChangePlaybackPositionAsync(TimeSpan.FromMilliseconds(m).Ticks),
             _ => false,
         };
+        // The player takes a few milliseconds to publish what the command did; read it again until it shows, so the answer (and the phone's next
+        // read) carries the new state instead of the old one.
+        var before = _snap;
         try { await Poll(); } catch { }
+        foreach (var wait in new[] { 80, 160, 300, 500 })
+        {
+            if (!ok || _snap is null || before is null || !SameFace(before, _snap, action)) break;
+            await Task.Delay(wait);
+            try { await Poll(); } catch { }
+        }
         return ok;
     }
 
+    private static bool SameFace(MediaSnapshot a, MediaSnapshot b, string action) => action switch
+    {
+        "playpause" => a.Playing == b.Playing,
+        "next" or "prev" => a.Title == b.Title && a.Artist == b.Artist,
+        "seek" => a.PosMs == b.PosMs,
+        _ => false,
+    };
+
     public async Task<bool> PauseAsync()
     {
-        var s = _mgr?.GetCurrentSession();
+        var s = SelectSession();
         if (s is null || s.GetPlaybackInfo().PlaybackStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
             return false;
         var ok = await s.TryPauseAsync();

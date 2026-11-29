@@ -11,7 +11,9 @@ internal static class MediaAppName
     {
         var l = id.ToLowerInvariant();
         if (l.Contains("applemusic")) return "Apple Music"; // AppleInc.AppleMusicWin_…!App, otherwise reported as "AppleInc"
+        if (l.Contains("youtube_music_desktop_app") || l.Contains("youtube-music-desktop-app")) return "YT Music";   // ytmdesktop (Squirrel build)
         if (l.Contains("spotify")) return "Spotify";
+        if (l.Contains("simpmusic")) return "SimpMusic"; // Store build: Simpmusic_ejp2bhxmz1qq6!App
         if (l.Contains("chrome")) return "Chrome";
         if (l.Contains("firefox") || l.Contains("308046b0af4a39cb")) return "Firefox";
         if (l.Contains("msedge")) return "Edge";

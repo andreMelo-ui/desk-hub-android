@@ -16,6 +16,17 @@ public class NetworkAdapterTests
     }
 
     [Fact]
+    public void AutomaticIgnoresTheDriverFilterLayersThatNet10ListsAsEthernet()
+    {
+        // each of these repeats the real adapter's bytes: counting them showed ~4x the real traffic
+        const string nic = "Realtek Gaming 2.5GbE Family Controller";
+        Assert.False(SystemMonitor.Counted("Ethernet-WFP Native MAC Layer LightWeight Filter-0000", nic + "-WFP Native MAC Layer LightWeight Filter-0000", NetworkInterfaceType.Ethernet, []));
+        Assert.False(SystemMonitor.Counted("Ethernet-QoS Packet Scheduler-0000", nic + "-QoS Packet Scheduler-0000", NetworkInterfaceType.Ethernet, []));
+        Assert.False(SystemMonitor.Counted("Ethernet-WFP 802.3 MAC Layer LightWeight Filter-0000", nic + "-WFP 802.3 MAC Layer LightWeight Filter-0000", NetworkInterfaceType.Ethernet, []));
+        Assert.True(SystemMonitor.Counted("Ethernet", nic, NetworkInterfaceType.Ethernet, [])); // the real adapter still counts
+    }
+
+    [Fact]
     public void ChosenAdaptersReplaceTheAutomaticChoice()
     {
         string[] chosen = ["ethernet"]; // names match without case

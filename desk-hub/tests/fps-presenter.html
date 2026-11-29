@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>DeskHub FPS presenter</title>
+<!-- Apresentador de quadros de referência para validar a cadeia de FPS (ETW -> coletor -> agente). Cada quadro muda pixels, então o
+     compositor do navegador apresenta um quadro por requestAnimationFrame. A página mede os próprios intervalos (verdade de referência). -->
+<style>html,body{margin:0;background:#101820;overflow:hidden}#b{position:absolute;top:40vh;left:0;width:120px;height:120px;background:#2dd4bf}
+#t{position:absolute;left:12px;top:8px;color:#ddd;font:14px monospace}</style>
+<div id="b"></div><pre id="t"></pre>
+<script>
+const frames = [];            // [timestamp ms, intervalo ms]
+let last = 0, n = 0, hue = 0;
+const box = document.getElementById('b'), text = document.getElementById('t');
+function tick(t) {
+  if (last) frames.push([t, t - last]);
+  last = t; n++;
+  box.style.transform = `translateX(${(t / 8) % Math.max(1, innerWidth - 120)}px)`;
+  hue = (hue + 3) % 360; box.style.background = `hsl(${hue} 80% 55%)`;
+  if (n % 30 === 0) text.textContent = `quadros ${n}`;
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+// mesma convenção do coletor: 1% low = 1000 / média dos max(1, floor(N*pct)) maiores intervalos; < 20 amostras = indisponível (0)
+function low(ms, pct) {
+  if (ms.length < 20) return 0;
+  const sorted = [...ms].sort((a, b) => b - a), k = Math.max(1, Math.floor(sorted.length * pct));
+  const mean = sorted.slice(0, k).reduce((a, b) => a + b, 0) / k;
+  return mean > 0 ? 1000 / mean : 0;
+}
+window.__stats = (windowMs = 60000) => {
+  const end = frames.length ? frames[frames.length - 1][0] : 0;
+  const w = frames.filter(f => end - f[0] <= windowMs && f[1] < 2000).map(f => f[1]);
+  const sum = w.reduce((a, b) => a + b, 0);
+  return { totalFrames: frames.length, windowFrames: w.length, windowMs, fps: w.length && sum > 0 ? w.length * 1000 / sum : 0,
+           low1: low(w, 0.01), low01: low(w, 0.001), ftMean: w.length ? sum / w.length : 0, ftMax: w.length ? Math.max(...w) : 0 };
+};
+</script>

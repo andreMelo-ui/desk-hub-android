@@ -1,0 +1,463 @@
+html,body{height:100%;width:100%;overflow:hidden;background:#050609;overscroll-behavior:none}
+body.device .lab{height:100%;display:grid;place-items:center}
+body.device .frame{margin:0}
+/* As subpáginas ficam sobrepostas ao topo da área e as telas que as usam começam 37 px abaixo (data-sub): o tamanho de cada caixa
+   nunca muda, então trocar de tela não faz nada "pular". */
+.main{position:relative}
+.sub{position:absolute;top:44px;left:12px;right:14px;z-index:3;opacity:1;visibility:visible;transition:opacity .16s ease-out .06s}
+.sub.off{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .09s linear,visibility 0s .09s}
+.sub{display:block}
+.subbar{display:none;gap:5px}
+.subbar.on{display:flex}
+/* trocar de página já anima a tela inteira: o destaque do menu e das subpáginas muda na hora (animar cor tirava a thread principal do deslizar) */
+.nav,.sub button{transition:none}
+/* Cada tela fica montada na sua própria caixa (.pagebox) e só a ativa aparece. A caixa rola; a área (.content) só recorta,
+   assim o que desliza nunca invade o título nem as subpáginas.
+   As caixas inativas ficam com visibility:hidden (estilo e layout continuam calculados: mostrar uma não recalcula nada; com
+   display:none ou content-visibility o J7 gastava ~75 ms refazendo o estilo de ~130 elementos a cada troca). */
+.content{position:relative;overflow:hidden}
+.pagebox{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;contain:layout paint style;visibility:hidden;pointer-events:none}
+.pagebox[data-sub]{top:37px}
+.pagebox.on{visibility:visible;pointer-events:auto;z-index:1;will-change:transform,opacity}
+/* Troca de tela: a antiga some rápido (.out) e a nova entra (.in) logo depois, só com transform/opacity. A nova espera com opacity .01 (não 0:
+   com 0 o Chrome nem pinta a camada e ela aparecia com pedaços faltando) para já estar pintada quando começar a entrar. */
+.pagebox.enter-up{opacity:.01;transform:translate3d(0,22px,0);z-index:2}
+.pagebox.enter-down{opacity:.01;transform:translate3d(0,-22px,0);z-index:2}
+.pagebox.enter-left{opacity:.01;transform:translate3d(22px,0,0);z-index:2}
+.pagebox.enter-right{opacity:.01;transform:translate3d(-22px,0,0);z-index:2}
+.pagebox.enter-fade{opacity:.01;z-index:2}
+.pagebox.leaving{z-index:1}
+.pagebox.out{opacity:0;transition:opacity .09s linear,transform .09s ease-in}
+.pagebox.out.leave-up{transform:translate3d(0,-14px,0)}
+.pagebox.out.leave-down{transform:translate3d(0,14px,0)}
+.pagebox.out.leave-left{transform:translate3d(-14px,0,0)}
+.pagebox.out.leave-right{transform:translate3d(14px,0,0)}
+.pagebox.in{opacity:1;transform:none;transition:transform .17s cubic-bezier(.2,.7,.2,1),opacity .15s ease-out}
+button[disabled]{opacity:.5;cursor:default}
+.status .dot[data-online=false]{background:#ebae88}
+.media-split .volume-inline{max-width:48%;min-width:95px}
+.alpha-art{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.alpha-cover{min-height:45px;height:45px;overflow:hidden}
+.alpha-list{overflow:auto;min-height:0}
+.alpha-row{padding:6px 0;min-height:28px;border-bottom:1px solid #52658255;overflow-wrap:anywhere}
+.alpha-mini{font-size:12px}
+/* Biblioteca de jogos (B1): capa inteira + "há quanto tempo" e GB embaixo. Borda de vidro (fio em degradê) e brilho na cor da capa:
+   tudo PARADO, sem animação e sem filtro de desfoque (custo zero no J7); no modo Performance o brilho some. */
+.lib-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1;min-height:0;padding:4px 3px}
+.lib-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;border-radius:12px;border:1px solid transparent;text-align:left;font:inherit;color:inherit;
+  background:linear-gradient(#0d1320,#0b101a) padding-box,linear-gradient(140deg,#75dfacc0,#2b3a52 40%,#2b3a52 62%,#7aa2ffb0) border-box;
+  box-shadow:0 0 10px -1px var(--glow,transparent),inset 0 0 0 1px var(--glowline,transparent)}
+button.lib-card:active{transform:scale(.981);transition:transform .125s ease-out}
+.lib-cover{position:relative;display:block;width:100%;aspect-ratio:2/3;flex:none;overflow:hidden;background:#0f1521}
+.lib-cover::after{content:'';position:absolute;left:0;top:0;right:0;height:60px;background:linear-gradient(160deg,#ffffff22,#ffffff00 70%);pointer-events:none}
+.lib-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.lib-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;height:100%;padding:10px;text-align:center;font-size:13px;font-weight:600;color:#cdd9ec;background:linear-gradient(135deg,#274862,#21233e 55%,#c88578)}
+.lib-ph svg{width:30px;height:30px}
+/* D40: jogo fora da Steam = ícone do executável (PNG que o coletor manda) sobre o mesmo degradê do cartão sem capa */
+.lib-cover .lib-gicon img{width:92px;height:92px;flex:none;object-fit:contain;border-radius:20px}
+.lib-status{position:absolute;left:6px;right:6px;bottom:6px;padding:3px 6px;border-radius:6px;background:#05070bd9;color:#f6f9ff;font-size:12px;text-align:center;z-index:1}
+.lib-foot{flex:1;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 11px;width:100%;box-sizing:border-box;border-top:1px solid #ffffff14;background:linear-gradient(#111a29,#0b101a);min-height:0}
+.lib-foot .t{font-size:16px;font-weight:700;color:#f6f9ff;line-height:1;white-space:nowrap}
+.lib-foot .s{font-size:13px;color:#b9c6da;line-height:1;white-space:nowrap}
+.lib-ico{display:inline-flex;vertical-align:-2px;margin-right:4px;color:var(--accent,#75dfac)}
+.lib-ico svg{width:12px;height:12px;stroke-width:2.4}
+.app[data-mode=flat] .lib-card{box-shadow:none;background:#10151d;border-color:#293342}
+.app[data-mode=flat] .lib-cover::after{display:none}
+.sub .subtools{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;color:#91a0b4;white-space:nowrap}
+.sub .subtools[hidden],.sub .pager[hidden]{display:none}
+.sub .pager{display:flex;align-items:center;gap:6px}
+.sub .pager button{width:34px;height:26px;padding:0;font-size:15px;line-height:1;color:#dbe6f7}
+.sub .pgno{min-width:24px;text-align:center}
+/* fim Biblioteca */
+/* Gaming › Detalhado (V3.1): 12 indicadores + gráfico; linha pequena opcional abaixo do valor */
+.advanced .tsub{margin-top:1px;font-size:12px;line-height:1.25;color:#91a0b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.advanced .value{line-height:1.1;white-space:nowrap}
+.advance-chart{display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.advance-chart .label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.advance-chart .line{flex:1 1 0;height:0;min-height:20px;margin:0}
+/* Daily › News (V3.1): dois cartões de manchetes + quatro cotações. Manchete: título em até 2 linhas e, embaixo, "fonte · há 2 h". */
+.news{min-height:0}
+.news .card{padding:8px;border-color:#526a8c;display:flex;flex-direction:column;gap:6px}
+.news .headline{margin:0;font-size:12px;line-height:1.35;color:#edf4ff}
+.news .hl-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.news .hl-meta{margin-top:1px;font-size:12px;line-height:1.3;color:#91a0b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.news .headline.muted{font-size:12px;color:#91a0b4}
+.mk{height:auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:7px 8px}
+.mk .label{display:flex;justify-content:space-between;gap:4px;margin:0;white-space:nowrap}
+.mk .chg{font-weight:600;letter-spacing:0}
+.mk .value{margin:0;font-size:20px;line-height:1.15;white-space:nowrap}
+.mk .muted{font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk[data-tone=up] .chg{color:#62d6cc}
+.mk[data-tone=down] .chg{color:#ebae88}
+.alpha-buttons{display:flex;gap:5px;flex-wrap:wrap}
+.alpha-buttons button{min-height:32px}
+.alpha-card-link{width:100%;text-align:left}
+.alpha-notes{width:100%;min-height:68px;color:#fff;background:#131b29;border:1px solid #597393;border-radius:6px;resize:vertical;padding:5px}
+.alpha-taskadd{display:flex;gap:6px;align-items:center;margin:6px 0}
+.alpha-input{flex:1;min-width:0;min-height:32px;color:#fff;background:#131b29;border:1px solid #597393;border-radius:6px;padding:5px;font:inherit}
+.alpha-safety{color:#ffc693}
+.alpha-slots{grid-auto-rows:minmax(52px,auto)}
+.alpha-seek{height:20px;margin:2px 0}
+.alpha-mode{min-width:24px}
+/* Repouso sem vídeo (fundo preto, tela AMOLED): só o relógio, que anda de leve para não marcar a tela */
+.ambient .ambientclock{animation:drift 240s steps(4,end) infinite alternate}
+@keyframes drift{to{transform:translate(12px,14px)}}
+#modal h3,#modal p{overflow-wrap:anywhere}
+#ambient .ambientclock,#ambient .hint{z-index:2}.volume-inline input{min-width:32px}.alpha-buttons button{line-height:1.1}
+/* Frase do dia: texto em até 3 linhas e o autor logo abaixo, sempre visível */
+.quote .quote-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.quote .quote-author{margin-top:5px;font-size:12px;letter-spacing:.2px;color:#8fa3c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Multimídia › Player (proposta B, 27/11/2026): medidas para tela de mesa; alvos 48/60 px, texto >= 12 px. Só opacity/transform animam (nada aqui anima). */
+.pb{display:flex;gap:10px;height:100%;min-height:0}
+.pb>.pb-main{flex:1.6;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:10px 12px}
+.pb>.pb-queue{flex:1;min-width:0}
+.pb-top{display:flex;gap:12px;align-items:center;min-height:0}
+.pb-top .pb-art{width:112px;height:112px;flex:none;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.pb-top .pb-art svg{width:40px;height:40px}
+.pb-info{flex:1;min-width:0}
+.pb-src{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--accent,#b9a0ff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-title{font-size:18px!important;font-weight:700;line-height:1.15;margin:3px 0 2px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;white-space:normal!important}
+.pb-artist{font-size:15px;color:#c9d6e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-prog{display:flex;align-items:center;gap:8px;font-size:13px;color:#c9d6e8;font-variant-numeric:tabular-nums}
+.pb-prog .range{flex:1;min-width:0;margin:0;height:20px}
+.pb-noseek{flex:1;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden}
+.pb-noseek i{display:block;height:100%;border-radius:3px;background:var(--accent,#b9a0ff)}
+.pb-ctl{display:flex;justify-content:center;align-items:center;gap:10px;margin:0;min-height:52px;width:100%}
+.pb-ctl .ctrl{width:48px;height:48px;border-radius:12px;background:#33496a;display:flex;align-items:center;justify-content:center}
+.pb-ctl .ctrl.mainplay{width:60px;height:52px;background:#5b7fc0}
+.pb-ctl .ctrl svg{width:24px;height:24px}
+.pb-ctl .ctrl.mainplay svg{width:28px;height:28px}
+.pb-main .volume-inline{align-self:center;width:72%;max-width:none;min-width:0;min-height:30px}
+.pb-main .volume-inline .volume-icon{width:30px;height:30px}
+.pb-main .volume-inline span{font-size:13px;width:38px}
+.pb-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:14px;color:#c9d6e8;font-size:14px;line-height:1.3}
+.pb-empty svg{width:30px;height:30px;color:var(--accent,#b9a0ff)}
+.pb-empty-title{font-size:15px;color:#f6f8ff;font-weight:600}
+
+/* ===== D29 (27/11/2026): cabeçalho em pílula, fonte de título Sora (OFL, fonts/OFL.txt) e bolinhas de página da biblioteca ===== */
+@font-face{font-family:'Sora';src:url('fonts/sora-latin.woff2') format('woff2');font-weight:500 800;font-style:normal;font-display:swap}
+.head h2,.card>.label.accent,.dialog h3{font-family:'Sora',Roboto,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:0!important}
+.head h2{font-size:20px!important}
+.card>.label.accent{font-size:13px!important;font-weight:600!important}
+.head{height:28px!important}
+.status{font-size:12px!important}
+.status button{position:relative;height:28px!important;padding:0 14px!important;font-size:13px!important;border-radius:14px!important}
+.status button::before{content:'';position:absolute;inset:-6px -4px}
+.sub{top:48px!important;height:30px!important;gap:6px!important}
+.sub button{position:relative;height:30px!important;padding:0 16px!important;font-size:13px!important;border-radius:15px!important;white-space:nowrap}
+.sub button::before{content:'';position:absolute;inset:-5px -3px}
+.sub button.active{background:linear-gradient(180deg,#223b5d,#16283f)!important;border-color:var(--accent,#7fa7e8)!important}
+[data-sub]{top:38px!important}
+.sub .subtools{font-size:12px!important;gap:10px}
+.sub .dots{display:flex;align-items:center;gap:6px;height:30px}
+.sub .dots i{display:block;width:8px;height:8px;border-radius:50%;background:#ffffff30}
+.sub .dots i.on{background:var(--accent,#7fdcb6)}
+.music .grow{min-width:0}
+.music .grow .title,.music .grow .muted{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== D30 (27/11/2026): Ajustes em três abas (Aparência | Repouso | Conexão), interruptores com estado visível ===== */
+.subbar[data-page=settings]{--accent:#8fb4ff}
+.aj-wrap{height:100%;min-height:0;display:flex;flex-direction:column}
+.aj-wrap>.aj-card{flex:1}
+.aj-two{display:flex;gap:10px;height:100%;min-height:0}
+.aj-two>.aj-left{flex:1.2;min-width:0}
+.aj-two>.aj-right{flex:1;min-width:0}
+.aj-card{display:flex;flex-direction:column;padding:9px 14px;min-width:0;min-height:0}
+.aj-card>.label.accent{margin-bottom:6px}
+.aj-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;border-top:1px solid #ffffff12;font-size:14px;flex:none}
+.aj-card>.aj-row:first-child{border-top:0}
+.aj-k{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.aj-k small{font-size:12px;color:#9fb2cf}
+.aj-ctl{display:flex;align-items:center;gap:8px;flex:none}
+.aj-st{font-size:12px;color:#9fb2cf;min-width:60px;text-align:right}
+.aj-st.on{color:#9cc4ff}
+.aj-sw{position:relative;width:46px;height:26px;border-radius:13px;background:#3a4a63;border:1px solid #55688a;padding:0;flex:none}
+.aj-sw::before{content:'';position:absolute;inset:-8px -6px}
+.aj-sw i{position:absolute;left:3px;top:2px;width:20px;height:20px;border-radius:50%;background:#c9d6ea;display:block;transition:transform .16s ease-out}
+.aj-sw.on{background:#4f7fd0;border-color:#8fb4ff}
+.aj-sw.on i{transform:translateX(20px);background:#fff}
+.aj-seg{display:flex;background:#10192a;border:1px solid #42536c;border-radius:16px;padding:2px;gap:2px;flex:none}
+.aj-seg button{position:relative;padding:0 12px;height:28px;border-radius:14px;font-size:13px;background:transparent;color:#c7d3e6;white-space:nowrap}
+.aj-seg button::before{content:'';position:absolute;inset:-6px -2px}
+.aj-seg button.on{background:#2f5486;color:#fff}
+.aj-slider{display:flex;align-items:center;gap:8px;flex:none;font-size:13px;color:#c9d6e8}
+.aj-slider .range{width:84px;margin:0;height:20px}
+.aj-slider span{width:36px;text-align:right}
+.aj-fill{flex:1}
+.aj-btn{position:relative;height:34px;border-radius:17px;background:#2f5486;border:1px solid #6f9ae0;font-size:14px;color:#fff;padding:0 16px;flex:none;align-self:flex-start;white-space:nowrap}
+.aj-btn::before{content:'';position:absolute;inset:-6px -4px}
+.aj-btn[disabled]{opacity:.5}
+.aj-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.aj-chip{position:relative;height:42px;border-radius:12px;background:#192638;border:1px solid #42536c;font-size:13px;line-height:1.1;padding:0 8px;color:#d5e0f2;text-align:center}
+.aj-chip.on{border-color:#8fb4ff;background:#1b3250;color:#fff;box-shadow:inset 0 0 0 1px #8fb4ff55}
+.aj-chip.on::after{content:'';position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:#8fb4ff}
+.aj-conn{display:flex;align-items:center;gap:8px;font-size:14px}
+.aj-conn i{display:block;width:9px;height:9px;border-radius:50%;background:#6ddba7;flex:none}
+.aj-conn i[data-online=false]{background:#ebae88}
+
+/* ===== D31 (27/11/2026): AI Hub com anéis de cota, sessões legíveis e estado vazio das aprovações ===== */
+.ah-two{display:flex;gap:10px;height:100%;min-height:0}
+.ah-card{display:flex;flex-direction:column;padding:9px 14px;min-width:0;min-height:0}
+.ah-two>.ah-card{flex:1}
+.ah-wide{flex:1}
+.ah-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;flex:none}
+.ah-t{font-family:'Sora',Roboto,system-ui,sans-serif;font-weight:600;font-size:13px;color:#cfdcf0}
+.ah-plan{font-size:12px;color:#c9d6e8;border:1px solid #526a8c;border-radius:10px;padding:1px 8px}
+.ah-rings{display:flex;flex-direction:column;gap:10px;flex:1;justify-content:center;min-height:0}
+.ah-ring{display:flex;align-items:center;gap:10px;min-width:0}
+.ah-svg{flex:none}
+.ah-svg .ah-track{fill:none;stroke:#ffffff22;stroke-width:7}
+.ah-svg .ah-arc{fill:none;stroke:var(--c,#6ddba7);stroke-width:7;stroke-linecap:round}
+.ah-svg text{fill:#f6f8ff;font:700 16px Roboto,system-ui,sans-serif}
+.ah-normal{--c:#6ddba7}
+.ah-warning{--c:#f0b45a}
+.ah-critical{--c:#ff7a6b}
+.ah-rt{min-width:0;line-height:1.25}
+.ah-rl{font-size:13px;color:#c9d6e8}
+.ah-rs{font-size:12px;color:#9fb2cf;white-space:nowrap}
+.ah-ctx{font-size:12px;color:#9fb2cf;margin-top:auto;padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ah-ctx.old{color:#f0b45a}
+.ah-sec{font-family:'Sora',Roboto,system-ui,sans-serif;font-weight:600;font-size:12px;letter-spacing:.08em;color:var(--accent,#edba8a);margin:0 0 2px;flex:none}
+.ah-sess{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid #ffffff12;flex:none}
+.ah-sess:first-of-type{border-top:0}
+.ah-mark{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font:700 14px Sora,Roboto,sans-serif;flex:none;color:#10151e}
+.ah-mark.cl{background:#edba8a}
+.ah-mark.cx{background:#9cc4ff}
+.ah-k{flex:1;min-width:0;line-height:1.2}
+.ah-k b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ah-k small{display:block;font-size:12px;color:#9fb2cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ah-state{text-align:right;flex:none}
+.ah-state small{font-size:12px;color:#9fb2cf}
+.ah-st{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:13px}
+.ah-st i{display:block;width:9px;height:9px;border-radius:50%}
+.ah-ok{background:#6ddba7}
+.ah-warn{background:#f0b45a}
+.ah-idle{background:#8294ad}
+.ah-fill{flex:1}
+.ah-foot{font-size:12px;color:#8fa3c0;padding-top:4px;flex:none}
+.ah-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;height:100%;color:#c9d6e8;font-size:14px;line-height:1.35;padding:0 40px}
+.ah-empty svg{width:40px;height:40px;color:#edba8a}
+.ah-et{font-family:'Sora',Roboto,system-ui,sans-serif;font-weight:600;font-size:16px;color:#f6f8ff}
+
+/* ===== D32 (27/11/2026): SimpMusic no Multimídia (aba Playlists, A seguir do Player) ===== */
+.pl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;flex:1;min-height:0;padding:2px 2px}
+.pl-card{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0;padding:6px;border-radius:12px;border:1px solid #354156;background:linear-gradient(#0f1522,#0b101a);text-align:left;font:inherit;color:inherit}
+button.pl-card:active{transform:scale(.981);transition:transform .125s ease-out}
+.pl-cover{flex:1;min-height:0;aspect-ratio:1;align-self:center;max-width:100%;border-radius:9px;overflow:hidden;background:#162033;display:flex;align-items:center;justify-content:center}
+.pl-cover svg{width:30px;height:30px;color:var(--accent,#b9a0ff)}
+.pl-t{font-size:13px;font-weight:600;color:#f1f5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-s{font-size:12px;color:#9fb2cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-detail{display:flex;gap:8px;flex:1;min-height:0}
+.pl-side{flex:none;width:150px;display:flex;flex-direction:column;gap:5px;padding:8px;min-height:0;align-items:stretch}
+.pl-side .pl-cover.big{flex:none;width:100%;height:auto;max-height:none}
+.pl-side .pl-name{font-family:'Sora',Roboto,system-ui,sans-serif;font-weight:600;font-size:13px;line-height:1.2;color:#f1f5ff;max-height:48px;overflow:hidden;overflow-wrap:anywhere}
+.pl-side .smallbtn{width:100%}
+.pl-detail>.card.pl-tracks{flex:1;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:2px 8px}
+.pl-row{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 2px;border:0;border-bottom:1px solid #52658244;background:none;text-align:left;font:inherit;color:inherit}
+.pl-row:active{background:#ffffff0d}
+.pl-row .n{flex:none;width:22px;text-align:right;font-size:12px;color:#9fb2cf}
+.pl-row.now .n{color:var(--accent,#b9a0ff)}
+.pl-row.now b{color:var(--accent,#b9a0ff)}
+.pl-row .k{flex:1;min-width:0;line-height:1.2}
+.pl-row b,.sq-row b{display:block;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-row small,.sq-row small{display:block;font-size:12px;color:#9fb2cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-row .d{flex:none;font-size:12px;color:#9fb2cf}
+.sq-row{padding:5px 0;border-bottom:1px solid #52658244;min-width:0;line-height:1.2}
+
+/* ===== D33 (27/11/2026): Multimídia › Vídeo (janela do navegador do PC no celular) ===== */
+.vid{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:#000;border:1px solid #354156}
+.vid canvas{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.vid-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 40px;font-size:14px;color:#c9d6e8;background:#000000b0}
+.vid-mode{position:absolute;right:8px;top:8px;min-height:28px;padding:0 12px;border-radius:14px;border:1px solid #526a8c;background:#10151dd0;color:#e8efff;font:inherit;font-size:13px}
+.vid-mode::before{content:'';position:absolute;inset:-8px -6px}
+.vid-title{position:absolute;left:8px;bottom:8px;max-width:70%;padding:3px 10px;border-radius:12px;background:#10151db0;color:#c9d6e8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx-n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* uma sessão do Brave vem com a URL do fluxo como nome */
+/* ===== D35 (27/11/2026): Vídeo no celular (player do YouTube incorporado, na proporção do celular) ===== */
+.vid-embed{display:block;width:100%;height:100%;border:0;background:#000}
+.vid-x{position:absolute;left:8px;top:8px;min-height:28px;padding:0 12px;border-radius:14px;border:1px solid #526a8c;background:#10151dd0;color:#e8efff;font:inherit;font-size:13px;z-index:3}
+.vid-x::before{content:'';position:absolute;inset:-8px -6px}
+.vh{flex:1;min-height:0;display:flex;align-items:center;gap:18px;padding:14px 18px}
+.vh>svg{flex:none;width:64px;height:64px;color:var(--accent,#b9a0ff)}
+.vh-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.vh-k{font-size:12px;letter-spacing:.08em;color:var(--accent,#b9a0ff);font-weight:600}
+.vh-t{font-size:16px;font-weight:600;color:#f1f5ff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+.vh-s{font-size:13px;color:#9fb2cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh-btns{display:flex;flex-wrap:wrap;gap:8px}
+.vh-msg{font-size:13px;color:#c9d6e8}
+.vh-msg.err{color:#f0b45a}
+.vid-x.sq{left:1px;top:6px;width:24px;min-height:24px;height:24px;padding:0;border-radius:12px;font-size:12px;line-height:1}   /* cabe na faixa preta ao lado do vídeo 16:9 e não cobre o player */
+/* D36: o vídeo é só imagem; sem botão Fechar */
+/* ===== D37: playlists do ytmdesktop ===== */
+.pl-priv{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;height:100%;padding:0 24px;font-size:14px;color:#c9d6e8;line-height:1.35}
+.pl-priv svg{width:32px;height:32px;color:var(--accent,#b9a0ff)}
+.pl-side .action{width:100%}
+/* D38: capa do jogo sem Steam = ícone do executável */
+.album.big.gicon{display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#1c2a44,#2a2340 60%,#4a3340)}
+.album.big.gicon img{width:112px;height:112px;object-fit:contain;border-radius:22px}
+/* D41 (28/11/2026): Mixer, Deck, Foco com − e +, Planner e Daily em dourado. Nada anima; tudo cabe na tela (verificar-vazamento). */
+.mx-row{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid #ffffff12}
+.mx-row:last-child{border-bottom:0}
+.mx-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0;font-size:14px;color:#eef4ff}
+.mx-top b{flex:none;font-size:14px;font-variant-numeric:tabular-nums;color:var(--accent,#b9a0ff)}
+.mx-out{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;margin:0 0 6px;padding:5px 10px;border-radius:10px;border:1px solid #2a374b;background:#131b29;color:#dfe9f7;font-size:14px;text-align:left}
+.mx-out i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #7184a1;box-sizing:border-box}
+.mx-out small{flex:none;margin-left:auto;font-size:12px;color:var(--accent,#b9a0ff)}
+.mx-out.on{border-color:var(--accent,#b9a0ff);background:#1d2540;color:#fff}
+.mx-out.on i{border-color:var(--accent,#b9a0ff);background:radial-gradient(circle,var(--accent,#b9a0ff) 0 38%,transparent 42%)}
+.mx-out:disabled{opacity:1}
+.deckgrid{align-content:start;grid-auto-rows:minmax(72px,96px)}
+.deckgrid .deckbutton{font-size:14px;gap:7px}
+.deckgrid .deckbutton svg{width:30px;height:30px}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper b{min-width:54px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;color:#f3f6ff}
+.step{width:32px;height:32px;padding:0;border-radius:10px;border:1px solid #597393;background:linear-gradient(145deg,#294059,#1b283b);color:#eef5ff;font-size:18px;line-height:1}
+.step:active{transform:scale(.94);filter:brightness(1.2)}
+.duration-row{min-height:38px;font-size:14px}
+.pl-none{padding:8px 0;font-size:13px;color:#9fb0c8}
+.alpha-notes{font:inherit;font-size:13px;line-height:1.35}
+.alpha-notes::placeholder,.alpha-input::placeholder{font-family:inherit;color:#8394ad}
+.pagebox[data-page=daily],.nav[data-page=daily],.subbar[data-page=daily]{--accent:#e6c36a;--ambient-rgb:230,195,106}
+.app.mono .pagebox,.app.mono .nav,.app.mono .subbar{--accent:#80a9ff!important;--ambient-rgb:128,169,255!important}
+.aj-pal{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding-top:4px}
+.aj-pc{display:flex;align-items:center;gap:9px;min-width:0;font-size:14px;color:#eef4ff}
+.aj-pc i{flex:none;width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 2px #ffffff22}
+.aj-pc span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.aj-two.aj-look>.aj-left{flex:1.6}
+.mx{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+/* D46: a lista de apps/saídas rola dentro do cartão quando não cabe */
+.mx>.card{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.mx-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* D43 (28/11/2026): Home, disposição B. Em cima: relógio, frase, 4 métricas; embaixo: player em faixa alta (capa 128, controles 42/56 px). */
+.hb{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0}
+.hb-top{display:flex;gap:10px;height:112px;flex:none}
+.hb-clock{width:176px;flex:none;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.hb-clock .label{margin:0;font-size:13px;color:#c9d6e8;white-space:nowrap}
+.hb-clock .clock{font-size:42px;letter-spacing:-2px}
+.hb-quote{flex:1;min-width:0;padding:8px 14px;display:flex;align-items:center}
+.hb-quote .quote{border:0;padding:0;margin:0;width:auto;min-width:0;font-size:13px;line-height:1.3;color:#dfe8f6}
+.hb-met{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:6px;width:176px;flex:none}
+.hb .hb-met .metric{height:auto;min-height:0;padding:4px 9px;justify-content:center;gap:1px}
+.hb .hb-met .metric .label{font-size:12px}
+.hb .hb-met .metric .value{font-size:16px;white-space:nowrap}
+.hb-player{flex:1;min-height:0;display:flex;gap:14px;align-items:center;padding:12px 14px}
+.hb-player .album.hp-art{width:128px;height:128px;flex:none;border-radius:10px}
+.hb-player .album.hp-art svg{width:40px;height:40px}
+.hp-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.hp-title{font-size:18px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-artist{font-size:14px;color:#c9d6e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:17px}
+.hp-prog{display:flex;align-items:center;gap:7px;font-size:12px;color:#c9d6e8;font-variant-numeric:tabular-nums}
+.hp-prog .alpha-seek,.hp-prog .pb-noseek{flex:1;min-width:0}
+.hp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}
+.hp-ctl{display:flex;align-items:center;gap:8px;flex:none}
+.hb-player .hp-ctl .ctrl{width:42px;height:42px;padding:0;border-radius:12px}
+.hb-player .hp-ctl .ctrl.mainplay{width:56px;height:46px}
+.hb-player .hp-ctl .ctrl svg{width:22px;height:22px}
+.hb-player .hp-ctl .ctrl.mainplay svg{width:26px;height:26px}
+.hp-vol{display:flex;align-items:center;gap:6px;width:150px;flex:none;font-size:12px;color:#c9d6e8}
+.hb-player .hp-vol .ctrl{width:30px;height:30px;padding:0;border-radius:9px}
+.hb-player .hp-vol .ctrl svg{width:18px;height:18px}
+.hp-vol .range{flex:1;min-width:0}
+.hp-vol span{min-width:30px;text-align:right}
+/* D47 (28/11/2026): News só com a manchete; quando o agente deixa, o toque abre a matéria no navegador do PC. 3 manchetes de 2 linhas cabem inteiras. */
+.news .card{gap:0;justify-content:flex-start}
+.news .headline{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:5px 2px;margin:0;border:0;border-radius:8px;background:none;color:#edf4ff;font:inherit;font-size:12px;line-height:1.35;text-align:left}
+.news .headline+.headline{border-top:1px solid #ffffff12}
+.news .hl-title{flex:1;min-width:0}
+.news .hl-open svg{flex:none;width:14px;height:14px;color:var(--accent,#b9a0ff);opacity:.9}
+.news .hl-open:active{background:#ffffff14}
+/* D48 (28/11/2026): Utilidades (opção A escolhida): clima com os próximos 5 dias à esquerda; Horas e Lua empilhadas à direita. */
+.ut{gap:10px;min-height:0}
+.ut .card{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden;padding:10px 12px}
+.ut-a{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.ut-side{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.ut-side>.card{flex:1}
+.ut-clk{display:flex;flex-direction:column;gap:2px;justify-content:center;flex:1}
+.ut-fo,.ut-ny{display:flex;flex-direction:column;min-width:0}
+.ut-fo span,.ut-ny span{font-size:12px;color:#9fb0c8}
+.ut-fo b{font-size:34px;line-height:1.05;font-weight:700;color:#f3f6ff;font-variant-numeric:tabular-nums}
+.ut-ny b{font-size:20px;line-height:1.1;font-weight:600;color:#dfe9f7;font-variant-numeric:tabular-nums}
+.ut-ny small{font-size:12px;color:var(--accent,#e6c36a)}
+.ut-moon{display:flex;align-items:center;gap:12px;flex:1;min-height:0}
+.ut-sky{flex:none;width:64px;height:64px}
+.ut-mt{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:13px;color:#c9d6e8}
+.ut-mt b{font-size:15px;font-weight:600;color:#f3f6ff}
+.ut-mt small{font-size:12px;color:#8394ad}
+.ut-now{display:flex;align-items:center;gap:12px}
+.ut-ico svg{display:block;width:46px;height:46px;color:var(--accent,#e6c36a)}
+.ut-temp{font-size:48px;line-height:1;font-weight:700;color:#f3f6ff;font-variant-numeric:tabular-nums}
+.ut-desc{display:flex;flex-direction:column;min-width:0;font-size:15px;color:#eef4ff}
+.ut-desc small{font-size:12px;color:#9fb0c8}
+.ut-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ut-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;border:1px solid #2f3d55;background:#10182400;font-size:12px;color:#dfe9f7;white-space:nowrap}
+.ut-chip svg{width:13px;height:13px;color:var(--accent,#e6c36a)}
+.ut-strip{display:flex;gap:6px;margin-top:auto}
+.ut-day{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:10px;background:#ffffff08;font-size:12px;color:#9fb0c8}
+.ut-day svg{width:22px;height:22px;color:#c9d6e8;margin:2px 0}
+.ut-day b{font-size:14px;font-weight:600;color:#f3f6ff}
+.ut-rain{color:var(--accent,#e6c36a)}
+/* D48 ajustes de borda */
+.ut-a .ut-clk{gap:0}
+.ut-a .ut-fo b{font-size:26px}
+.ut-a .ut-ny b{font-size:18px}
+.ut small,.ut-day small{font-size:12px}
+/* D50 (28/11/2026): Aparência — escolher a cor de cada tela (tela em cima, 8 cores embaixo, Restaurar padrão) */
+.aj-two.aj-look>.aj-left{flex:1.05}
+.aj-two.aj-look>.aj-right{flex:1.25}
+.aj-pal{gap:4px 8px;padding-top:0}
+.aj-pc{background:none;border:1px solid transparent;border-radius:10px;padding:4px 8px;text-align:left;min-height:34px}
+.aj-pc.on{border-color:var(--accent,#80a9ff);background:#ffffff0d}
+.aj-pc:disabled{opacity:.55}
+.aj-pk{margin-top:8px;font-size:12px;color:#9fb0c8}
+.aj-dots{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
+.aj-c{flex:none;width:30px;height:30px;padding:0;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px #ffffff2a}
+.aj-c.on{border-color:#fff;box-shadow:0 0 0 2px #ffffff55}
+.aj-c:disabled{opacity:.35}
+.aj-right>.aj-btn{margin-top:auto}
+.aj-right>.aj-btn:disabled{opacity:.45}
+/* D50 ajustes: colunas iguais, linha do Modo em duas linhas, 8 cores numa linha só */
+.aj-two.aj-look>.aj-left{flex:1}
+.aj-two.aj-look>.aj-right{flex:1}
+.aj-look .aj-row{flex-wrap:wrap;gap:4px 8px}
+.aj-look .aj-seg{margin-top:2px}
+.aj-pc{min-height:30px;padding:3px 6px}
+.aj-pc i{width:16px;height:16px}
+.aj-pal{gap:2px 6px}
+.aj-dots{flex-wrap:nowrap;gap:5px;margin:4px 0 8px}
+.aj-c{position:relative;width:24px;height:24px;border-width:2px}
+.aj-c::before{content:'';position:absolute;inset:-6px -3px}
+/* D51 (28/11/2026): Planner — próximo compromisso, agenda por dia, marcas no mês */
+.ag-card{min-height:0;overflow:hidden}
+.ag-next{display:flex;gap:10px;align-items:flex-start}
+.ag-next>i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px}
+.ag-nt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ag-nt b{font-size:15px;line-height:1.25;font-weight:600;color:#f3f6ff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ag-nt span{font-size:12px;color:#c9d6e8}
+.ag-nt span.live,.ag-row.live .ag-t{color:var(--accent,#e6c36a);font-weight:600}
+.ag-nt small{font-size:12px;color:#8394ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-day{margin:6px 0 2px;font-size:12px;letter-spacing:.04em;color:var(--accent,#e6c36a);font-weight:600}
+.ag-day:first-of-type{margin-top:2px}
+.ag-row{display:flex;align-items:center;gap:8px;min-height:26px;font-size:13px;color:#eef4ff}
+.ag-t{flex:none;width:50px;font-size:12px;color:#9fb0c8;font-variant-numeric:tabular-nums}
+.ag-row>i{flex:none;width:7px;height:7px;border-radius:50%}
+.ag-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-more,.ag-err{margin-top:4px;font-size:12px;color:#8394ad}
+.ag-err{color:#f0b45a}
+.ag-help{font-size:13px;line-height:1.4;color:#c9d6e8;padding:4px 0}
+.calendar .marked{position:relative}
+.calendar .marked::after{content:'';position:absolute;left:50%;bottom:1px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent,#e6c36a)}
+.dailygrid{grid-template-columns:.9fr 1.2fr 1fr}
+/* D52 (28/11/2026): Checklist ligado ao Notion */
+.nt-src{font-size:12px;color:var(--accent,#e6c36a);margin:-2px 0 4px}
+.nt-err{color:#f0b45a}
+.task .done{text-decoration:line-through;color:#8394ad}
+.task span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* D52 ajuste: lista do Notion compacta para caber com o campo de nova tarefa e as notas */
+.ck-nt .task{display:flex;align-items:center;gap:10px;min-height:32px;margin:0;padding:2px 0}
+.ck-nt .task input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--accent,#e6c36a)}
+.ck-nt .alpha-notes{min-height:34px;height:44px;margin-top:2px}
+.ck-nt .alpha-taskadd{margin:4px 0}
+.ck-nt .nt-src{margin:-4px 0 2px}
+/* D53: botão "Conectar no PC" (Agenda e Checklist); lista do Notion sem campo de texto */
+.ck-connect{align-self:flex-start;margin:8px 0 4px}
+.ck-nt .task{min-height:34px}

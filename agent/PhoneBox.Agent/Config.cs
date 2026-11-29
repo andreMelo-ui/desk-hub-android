@@ -60,6 +60,8 @@ public sealed class AgentConfig
     public ConsoleConfig Console { get; set; } = new();
     /// <summary>Steam friends presence (the Web API key stays on this computer and is never sent to the phone).</summary>
     public SteamConfig Steam { get; set; } = new();
+    /// <summary>Desk Hub checklist in a Notion database (the integration token stays on this computer and is never sent to the phone).</summary>
+    public NotionConfig Notion { get; set; } = new();
     /// <summary>The phone's microphone, played into a virtual audio cable (Windows; off by default).</summary>
     public PhoneMicConfig PhoneMic { get; set; } = new();
 
@@ -300,10 +302,10 @@ public sealed class DisplayConfig
     public bool HomeScreen { get; set; }
 
     /// <summary>Over USB, turn off Android's screen saver (it starts on the dock / charger) and keep the phone awake while it is plugged in.</summary>
-    public bool KeepAwake { get; set; } = true;
+    public bool KeepAwake { get; set; }
     /// <summary>Over USB, wake the phone and open PhoneBox when it is plugged in (or adb reconnects). Off: the panel opens only
     /// when you start it on the phone, from the tray or the settings page.</summary>
-    public bool OpenOnConnect { get; set; } = true;
+    public bool OpenOnConnect { get; set; }
     /// <summary>On macOS, sleep the connected phone when the computer locks; wake it and open PhoneBox after unlock.</summary>
     public bool FollowComputerLock { get; set; }
     /// <summary>When the agent opens PhoneBox on a phone just plugged in over USB (with <see cref="OpenOnConnect"/> on),
@@ -338,7 +340,7 @@ public sealed class LanConfig
 public sealed class UpdateConfig
 {
     /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place).</summary>
-    public bool Auto { get; set; } = true;
+    public bool Auto { get; set; }
     public string Repo { get; set; } = "ersinkoc/phonebox";
 }
 
@@ -635,6 +637,39 @@ public sealed class SteamConfig
     public string? ApiKey { get; set; }
 }
 
+/// <summary>
+/// A Notion database used as the checklist: an internal integration token (secret) and the database address. The token is
+/// redacted from every settings read except the same-origin desktop settings page, and goes only to api.notion.com
+/// (or, for tests, a loopback address in <see cref="ApiBase"/>).
+/// </summary>
+public sealed class NotionConfig
+{
+    public string? Token { get; set; }
+    /// <summary>The database id (32 hex digits, stored with dashes); the settings page accepts the database address too.</summary>
+    public string? DatabaseId { get; set; }
+    /// <summary>Test seam: a loopback address (http://127.0.0.1:port) standing in for api.notion.com. Anything else is dropped.</summary>
+    public string? ApiBase { get; set; }
+
+    private static readonly System.Text.RegularExpressions.Regex Hex32 = new(@"([0-9a-fA-F]{8})-?([0-9a-fA-F]{4})-?([0-9a-fA-F]{4})-?([0-9a-fA-F]{4})-?([0-9a-fA-F]{12})", System.Text.RegularExpressions.RegexOptions.Compiled);
+    /// <summary>The database id out of an id or a notion.so address (the last 32 hex digits before any query string), or null.</summary>
+    public static string? ParseDatabaseId(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var t = text.Trim();
+        var cut = t.IndexOfAny(['?', '#']);
+        if (cut >= 0) t = t[..cut];
+        var m = Hex32.Matches(t);
+        return m.Count == 0 ? null : string.Join('-', m[^1].Groups.Cast<System.Text.RegularExpressions.Group>().Skip(1).Select(g => g.Value.ToLowerInvariant()));
+    }
+    /// <summary>Only http://127.0.0.1:port or http://localhost:port (no path): the token must never leave this computer for a test address.</summary>
+    public static string? LoopbackBase(string? text)
+    {
+        if (!Uri.TryCreate(text?.Trim(), UriKind.Absolute, out var u)) return null;
+        return u.Scheme == "http" && (u.Host == "127.0.0.1" || u.Host == "localhost") && u.AbsolutePath == "/" && string.IsNullOrEmpty(u.Query) && !u.IsDefaultPort
+            ? $"http://{u.Host}:{u.Port}" : null;
+    }
+}
+
 public sealed class HomeAssistantConfig
 {
     public string? Url { get; set; }
@@ -725,6 +760,14 @@ public sealed partial class ConfigStore(string path)
     {
         if (proposed?.Steam is not { ApiKey: null } steam || storedKey is null) return false;
         steam.ApiKey = storedKey;
+        return true;
+    }
+
+    /// <summary>Same for the Notion token: a client that read the redacted settings sends it back missing or null.</summary>
+    internal static bool PreserveNotionToken(AgentConfig? proposed, string? storedToken)
+    {
+        if (proposed?.Notion is not { Token: null } notion || storedToken is null) return false;
+        notion.Token = storedToken;
         return true;
     }
 
@@ -1029,6 +1072,10 @@ public sealed partial class ConfigStore(string path)
         c.Steam ??= new();
         c.Steam.SteamId = string.IsNullOrWhiteSpace(c.Steam.SteamId) ? null : c.Steam.SteamId.Trim();
         c.Steam.ApiKey = string.IsNullOrWhiteSpace(c.Steam.ApiKey) ? null : c.Steam.ApiKey.Trim();
+        c.Notion ??= new();
+        c.Notion.Token = string.IsNullOrWhiteSpace(c.Notion.Token) || c.Notion.Token.Length > 300 ? null : c.Notion.Token.Trim();
+        c.Notion.DatabaseId = NotionConfig.ParseDatabaseId(c.Notion.DatabaseId);
+        c.Notion.ApiBase = NotionConfig.LoopbackBase(c.Notion.ApiBase);
         if (string.IsNullOrWhiteSpace(c.Obs.Url)) c.Obs.Url = "ws://127.0.0.1:4455";
         c.HomeAssistant ??= new();
         c.HomeAssistant.Url = string.IsNullOrWhiteSpace(c.HomeAssistant.Url) ? null : c.HomeAssistant.Url.Trim().TrimEnd('/');

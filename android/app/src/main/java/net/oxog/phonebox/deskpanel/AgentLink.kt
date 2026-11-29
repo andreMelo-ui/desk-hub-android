@@ -726,7 +726,7 @@ class AgentLink(private val context: Context) {
         // (#389, #508). Only for the pinned factories: the pinned certificate, not the host name, is the identity.
         private val PINNED_HOSTNAME_VERIFIER = javax.net.ssl.HostnameVerifier { _, _ -> true }
 
-        private const val USB_BASE = "https://127.0.0.1:8765"
+        private const val USB_BASE = "https://127.0.0.1:8810"
         /** The agent sends "state" every second, so a silent connection for this long is dead. */
         const val STREAM_READ_TIMEOUT = 8000
         /** The paired computers' preferences. Each AgentLink reads them once, so the clipboard service watches them for changes. */

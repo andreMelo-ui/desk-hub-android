@@ -87,6 +87,10 @@ builder.Services.AddSingleton(sp => new IosUsbBridge(
     sp.GetRequiredService<ILogger<IosUsbBridge>>()));
 builder.Services.AddHostedService(sp => sp.GetRequiredService<IosUsbBridge>());
 builder.Services.AddSingleton<SpotifyControl>();
+builder.Services.AddSingleton<SimpMusicLibrary>();
+builder.Services.AddSingleton<YtmDesktop>();
+builder.Services.AddSingleton<NotionTasks>();
+builder.Services.AddSingleton<ScreenShare>();
 builder.Services.AddSingleton<PlexControl>();
 builder.Services.AddSingleton<ControlDeck>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ControlDeck>());
@@ -132,7 +136,7 @@ AddMonitor<GitHubMonitor>(builder.Services);
 AddMonitor<PingMonitor>(builder.Services);
 AddMonitor<AdbReverse>(builder.Services);
 AddMonitor<SessionLockMonitor>(builder.Services);
-AddMonitor<UpdateService>(builder.Services);
+builder.Services.AddSingleton<UpdateService>(); // Alpha updates only by signed lab artifacts.
 AddMonitor<PrivacyMonitor>(builder.Services);
 AddMonitor<CalendarMonitor>(builder.Services);
 AddMonitor<DockerMonitor>(builder.Services);
@@ -140,12 +144,15 @@ AddMonitor<ObsMonitor>(builder.Services);
 AddMonitor<DiscordMonitor>(builder.Services);
 AddMonitor<SteamMonitor>(builder.Services);
 builder.Services.AddSingleton<SteamLibrary>();
+builder.Services.AddSingleton<OtherGames>();   // games outside Steam that the frame collector saw (read-only cards in the phone's Biblioteca)
+builder.Services.AddHostedService(sp => sp.GetRequiredService<OtherGames>());
 builder.Services.AddSingleton(sp => new LyricsService(sp.GetRequiredService<ConfigStore>(), sp.GetRequiredService<ILogger<LyricsService>>()));
 AddMonitor<BatteryMonitor>(builder.Services);
 AddMonitor<RuleEngine>(builder.Services);
 AddMonitor<ChargeGuard>(builder.Services);
 // the phone's microphone into a virtual cable (off by default)
 AddMonitor<PhoneMic>(builder.Services);
+builder.Services.AddHostedService<GamesCollector>();   // the frame collector (Windows only; nothing happens without its checked files)
 builder.Services.AddHostedService<Tray>();
 
 var app = builder.Build();
@@ -178,6 +185,38 @@ app.MapGet("/api/controls/radio-logo", async (string? id, ControlDeck deck, Http
     ctx.Response.Headers.XContentTypeOptions = "nosniff";
     ctx.Response.Headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'";
     return Results.Bytes(logo.Value.Bytes, logo.Value.Mime);
+});
+// The phone's Vídeo tab: one JPEG frame (as base64 JSON, so the panel's own request carries its header) of the playing browser window.
+// crop=video (default): only the video player; auto: the moving part; full: the whole window. title = the playing title (picks the right window).
+app.MapGet("/api/screen/frame", async (string? app, int? w, int? q, string? crop, string? title, ScreenShare screen, CancellationToken ct) =>
+{
+    var frame = await Task.Run(() => screen.Capture(app, w ?? 1024, q ?? 55, crop is "auto" or "full" ? crop : "video", title), ct);
+    return frame is null
+        ? Results.Json(new { error = "Nenhuma janela de navegador visível no PC.", note = screen.LastNote }, statusCode: 404)
+        : Results.Json(new { w = frame.Width, h = frame.Height, title = frame.Title, app = frame.Process, cropped = frame.Cropped, jpeg = Convert.ToBase64String(frame.Jpeg) });
+});
+// YouTube Music Desktop App (ytmdesktop) through its Companion Server: the account's playlists, the queue with the mix, playing a playlist.
+app.MapGet("/api/ytm/state", async (YtmDesktop ytm, CancellationToken ct) => Results.Text((await ytm.State(ct)).ToJsonString(), "application/json"));
+app.MapGet("/api/ytm/playlists", async (YtmDesktop ytm, CancellationToken ct) => Results.Text((await ytm.Playlists(ct)).ToJsonString(), "application/json"));
+app.MapPost("/api/ytm/play", async (string? list, string? v, YtmDesktop ytm, CancellationToken ct) =>
+    await ytm.Play(list, v, ct) is { Ok: true } ? Results.Json(new { ok = true }) : Results.BadRequest(new { ok = false, error = "ytmdesktop indisponível ou pedido inválido." }));
+// Public YouTube Music playlists without credentials (the fallback when ytmdesktop is off, and the covers).
+app.MapGet("/api/simpmusic/state", async (SimpMusicLibrary simp, CancellationToken ct) => Results.Text((await simp.State(ct)).ToJsonString(), "application/json"));
+app.MapGet("/api/simpmusic/playlist", async (string? id, SimpMusicLibrary simp, CancellationToken ct) =>
+{
+    try { return await simp.Playlist(id ?? "", ct) is { } pl ? Results.Text(pl.ToJsonString(), "application/json") : Results.NotFound(new { error = "Playlist indisponível." }); }
+    catch (HttpRequestException) { return Results.Json(new { error = "Sem resposta do YouTube Music." }, statusCode: 502); }
+});
+app.MapGet("/api/simpmusic/img", async (string? u, SimpMusicLibrary simp, HttpContext ctx, CancellationToken ct) =>
+{
+    try
+    {
+        if (string.IsNullOrEmpty(u) || await simp.Image(u, ct) is not { } img) return Results.NotFound();
+        ctx.Response.Headers.CacheControl = "public, max-age=3600";
+        ctx.Response.Headers.XContentTypeOptions = "nosniff";
+        return Results.Bytes(img.Bytes, img.Mime);
+    }
+    catch (HttpRequestException) { return Results.NotFound(); }
 });
 app.MapGet("/api/controls/spotify/state", async (SpotifyControl spotify, CancellationToken ct) => Results.Json(await spotify.Snapshot(ct)));
 app.MapPost("/api/controls/spotify/action/{action}", async (string action, string? id, SpotifyControl spotify, ControlDeck deck, CancellationToken ct) =>
@@ -348,17 +387,25 @@ app.MapGet("/api/lan", (ConfigStore cfg) => Results.Json(new
     fingerprint = lanCert is null ? null : Lan.Fingerprint(lanCert),
 }));
 
-app.MapGet("/api/update", (UpdateService upd, ConfigStore cfg, HttpRequest req) =>
-    Results.Json(new { status = upd.Status(!RequestGate.IsIosApp(req.Headers)), auto = cfg.Get().Updates.Auto, installed = UpdateService.CanUpdateAgent }));
-// Settings › General: install the phone app on a phone that does not have it yet (local only).
-app.MapPost("/api/phone/install", async (UpdateService upd) =>
-    await upd.InstallAppAsync() is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
-app.MapPost("/api/update/check", async (UpdateService upd) => { await upd.CheckAsync(); return Results.Json(upd.Status()); });
-app.MapPost("/api/update/apply", (UpdateService upd) => { _ = Task.Run(() => upd.ApplyAsync()); return Results.Accepted(); });
+app.MapGet("/api/update", (UpdateService upd) => Results.Json(new { status = upd.Status(false), auto = false, installed = false }));
+// The Alpha never installs or updates by itself (no GitHub check, no adb install, no self-replace): only the signed lab
+// artifacts are installed, by hand. The settings page shows this message where it showed the install/update result.
+IResult LabBlocked() => Results.Json(new { error = "Disabled in the Alpha lab build: install and update only with the signed lab artifacts." }, statusCode: 403);
+app.MapPost("/api/phone/install", LabBlocked);
+app.MapPost("/api/update/check", LabBlocked);
+app.MapPost("/api/update/apply", LabBlocked);
 
 app.MapPost("/api/restart", (IHostApplicationLifetime life) =>
 {
     AppRestart.Requested = true;
+    life.StopApplication();
+    return Results.Ok();
+});
+// Alpha lab: a clean stop, with no restart. While it shuts down the agent takes its own "adb reverse" rule off the phone. Killing
+// the process instead leaves that rule behind, and the shared adb server that still serves it can deadlock (seen on 26/11/2026
+// with the J7: every adb command timed out until the server was restarted). Local port only: the phone's paths are an allow-list.
+app.MapPost("/api/quit", (IHostApplicationLifetime life) =>
+{
     life.StopApplication();
     return Results.Ok();
 });
@@ -404,6 +451,7 @@ app.MapGet("/api/settings", (HttpRequest req, ConfigStore cfg, HttpResponse res)
     {
         var publicConfig = JsonSerializer.SerializeToNode(config, ConfigStore.WriteOpts)?.AsObject();
         if (publicConfig?["steam"] is JsonObject steam) steam.Remove("apiKey");
+        if (publicConfig?["notion"] is JsonObject notion) notion.Remove("token");
         json = publicConfig?.ToJsonString(ConfigStore.WriteOpts) ?? json;
     }
     res.Headers["X-Config-Version"] = cfg.Version.ToString();
@@ -426,6 +474,9 @@ app.MapPut("/api/settings", async (HttpRequest req, ConfigStore cfg, ControlDeck
     // /api/settings redacts Steam's key for callers that are not the same-origin desktop page.
     // Keep the configured secret if that redacted (or older) client sends it back as missing/null.
     if (ConfigStore.PreserveSteamApiKey(proposed, cfg.Get().Steam.ApiKey))
+        body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
+    // /api/settings redacts the Notion token the same way: a client that read it redacted must not wipe it by saving
+    if (ConfigStore.PreserveNotionToken(proposed, cfg.Get().Notion.Token))
         body = JsonSerializer.Serialize(proposed, ConfigStore.WriteOpts);
     if (proposed?.Steam is { } steam)
     {
@@ -674,6 +725,14 @@ app.MapGet("/api/camera", (string? widget, string? fresh, HttpRequest req, HttpR
     if (status == 204) return Results.NoContent(); // no newer picture than the one this widget has
     return jpeg is null ? Results.Json(new { state }, statusCode: status) : Results.Bytes(jpeg, "image/jpeg");
 });
+// The checklist in a Notion database: the list (open tasks first) and tick / untick by page id (no typing on the phone). The token and the database id stay here.
+app.MapGet("/api/notion/tasks", async (NotionTasks notion, CancellationToken ct) => Results.Json(await notion.ViewAsync(ct)));
+app.MapPost("/api/notion/done", async (string? id, string? done, NotionTasks notion, CancellationToken ct) =>
+    await notion.SetDoneAsync(id, done is "1" or "true", ct) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
+// "Connect on the computer" buttons of the phone (Planner): opens THIS agent's settings page at the Notion or Calendars card in the browser on
+// this computer. Only two fixed targets; the phone never supplies an address.
+app.MapPost("/api/connect/open", (string? what) =>
+    SetupLinks.Open($"http://127.0.0.1:{Port}/", what) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 app.MapPost("/api/feeds/open", (string? id, FeedMonitor feeds) =>
     feeds.Open(id) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 
@@ -794,7 +853,7 @@ app.MapGet("/api/steam/avatar", async (string id, SteamMonitor steam, Cancellati
 
 // Steam library from Steam's own files on this computer (no API key, no account): installed games, covers, the game
 // being played. Nothing is read while no Steam library widget is on an enabled page.
-app.MapGet("/api/steam/library", (SteamLibrary library) => Results.Json(library.View()));
+app.MapGet("/api/steam/library", (SteamLibrary library, OtherGames other) => Results.Json(other.Merge(library.View())));
 // The installed games (id and name) for the widget's favorites picker in settings. Not in Lan.cs: the computer only.
 app.MapGet("/api/steam/games", (SteamLibrary library) => Results.Json(library.Installed()));
 // A cover from Steam's appcache/librarycache, for an installed app id only (SteamLibrary.FindCover checks the path).

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Desk Hub Android">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#80a9ff"/><stop offset=".5" stop-color="#b9a0ff"/><stop offset="1" stop-color="#81dcb6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".25" cy=".15" r=".9">
+      <stop offset="0" stop-color="#80a9ff" stop-opacity=".34"/><stop offset=".55" stop-color="#b9a0ff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="#05070b"/>
+  <rect width="256" height="256" rx="58" fill="url(#glow)"/>
+  <rect x="1.5" y="1.5" width="253" height="253" rx="56.5" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="3"/>
+  <!-- painel de mesa na horizontal -->
+  <rect x="38" y="70" width="180" height="108" rx="20" fill="#0b1018" stroke="url(#rim)" stroke-width="7"/>
+  <!-- barra lateral: as seis telas, cada uma com a sua cor -->
+  <circle cx="62" cy="90" r="5" fill="#80a9ff"/><circle cx="62" cy="104" r="5" fill="#81dcb6"/><circle cx="62" cy="118" r="5" fill="#b9a0ff"/>
+  <circle cx="62" cy="132" r="5" fill="#edba8a"/><circle cx="62" cy="146" r="5" fill="#82d1e9"/>
+  <!-- cartões -->
+  <rect x="84" y="90" width="64" height="30" rx="8" fill="#ffffff" fill-opacity=".92"/>
+  <rect x="156" y="90" width="48" height="30" rx="8" fill="#ffffff" fill-opacity=".22"/>
+  <rect x="84" y="128" width="120" height="36" rx="8" fill="#ffffff" fill-opacity=".14"/>
+  <circle cx="102" cy="146" r="9" fill="#e6c36a"/>
+  <rect x="118" y="139" width="62" height="6" rx="3" fill="#ffffff" fill-opacity=".8"/><rect x="118" y="150" width="40" height="6" rx="3" fill="#ffffff" fill-opacity=".4"/>
+  <!-- pé do painel -->
+  <rect x="100" y="190" width="56" height="8" rx="4" fill="url(#rim)"/>
+  <rect x="86" y="204" width="84" height="6" rx="3" fill="#ffffff" fill-opacity=".16"/>
+  <!-- ponto dourado (Daily) -->
+  <circle cx="62" cy="160" r="5" fill="#e6c36a"/>
+</svg>
