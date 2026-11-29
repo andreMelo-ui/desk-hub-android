@@ -67,9 +67,9 @@ pwsh -File .\instalar.ps1 -SoVerificar     # confere PC, celular e pacotes (SHA-
 pwsh -File .\instalar.ps1                  # instalação completa
 ```
 
-O instalador confere o **.NET 10** e o **adb**, acha o celular, baixa o app e o agente **desta página de releases**, confere o SHA-256, instala o app no celular, inicia o agente e abre o painel. Cada coisa que muda o seu sistema pede confirmação. Depois, espere até ~3 minutos pelo pareamento automático; quando aparecer **"USB"** no canto da tela, está pronto.
+O instalador confere o **.NET 10** e o **adb**, acha o celular, baixa o app e o agente **da página de releases**, confere o SHA-256, instala o app no celular, inicia o agente e abre o painel. Cada coisa que muda o seu sistema pede confirmação. Depois, espere até ~3 minutos pelo pareamento automático; quando aparecer **"USB"** no canto da tela, está pronto.
 
-Ou baixe os arquivos à mão em **[Releases](https://github.com/andreMelo-ui/desk-hub-android/releases/latest)**: `DeskHub-Alpha-*.apk` (o app), `DeskHub-Agent-*.zip` (o agente do PC) e `SHA256SUMS.txt`.
+Ou baixe os arquivos à mão em **[Releases](https://github.com/andreMelo-ui/desk-hub-android/releases)**: `DeskHub-Alpha-*.apk` (o app), `DeskHub-Agent-*.zip` (o agente do PC) e `SHA256SUMS.txt`.
 
 ## Como funciona
 

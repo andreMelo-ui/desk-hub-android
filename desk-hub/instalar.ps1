@@ -113,9 +113,12 @@ if ($tamanho) { Ok "tela: $(($tamanho -split "`r?`n")[0])  (o painel foi desenha
 
 # ---------------------------------------------------------------- 4) download
 Passo '4/7' 'Baixando os pacotes da versão do GitHub e conferindo o SHA-256'
-$api = if ($Versao -eq 'latest') { "https://api.github.com/repos/$Repo/releases/latest" } else { "https://api.github.com/repos/$Repo/releases/tags/$Versao" }
+# "latest" = a release mais nova, inclusive pré-lançamentos (o endpoint /releases/latest do GitHub ignora pré-lançamentos, e esta versão é alpha)
+$api = if ($Versao -eq 'latest') { "https://api.github.com/repos/$Repo/releases?per_page=1" } else { "https://api.github.com/repos/$Repo/releases/tags/$Versao" }
 try { $release = Invoke-RestMethod $api -Headers @{ 'User-Agent' = 'DeskHubInstaller'; Accept = 'application/vnd.github+json' } }
 catch { Parar "Não consegui ler a versão em $api ($($_.Exception.Message)). Confira o nome do repositório, a internet e se já existe uma release." }
+if ($release -is [array]) { $release = $release[0] }
+if (-not $release) { Parar "O repositório $Repo ainda não tem nenhuma release." }
 $tag = $release.tag_name
 $destino = Join-Path $Pasta "download\$tag"; New-Item -ItemType Directory -Force -Path $destino | Out-Null
 $apkInfo = $release.assets | Where-Object { $_.name -like '*.apk' } | Select-Object -First 1
