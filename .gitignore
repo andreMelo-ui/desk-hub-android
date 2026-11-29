@@ -56,5 +56,7 @@ tools/ui-tests/test-results/
 
 *.log
 *.txt
+# Desk Hub: o texto da licença da fonte Sora (OFL) precisa viajar com a fonte
+!android/app/src/main/assets/www/alpha/fonts/OFL.txt
 # Desk Hub: o arquivo onde o usuário cola o token do Notion nunca entra no Git
 desk-hub/conectar-notion/*.txt
