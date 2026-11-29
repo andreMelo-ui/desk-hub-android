@@ -16,34 +16,33 @@ body:
   - type: input
     id: version
     attributes:
-      label: PhoneBox version
-      description: The settings page shows it next to its title (the agent and the phone app should match).
-      placeholder: "0.9.6"
+      label: Desk Hub version
+      description: The version of the app and of the agent (the release you installed).
+      placeholder: "0.1.0-alpha"
     validations:
       required: true
   - type: input
     id: computer
     attributes:
       label: Computer
-      placeholder: "Windows 11 24H2 / Ubuntu 24.04 / macOS 15 (Apple silicon)"
+      placeholder: "Windows 11 24H2"
     validations:
       required: true
   - type: input
     id: phone
     attributes:
       label: Phone and Android version
-      placeholder: "Pixel 4a, Android 13"
+      placeholder: "Galaxy J7 (2015), Android 6"
   - type: dropdown
     id: connection
     attributes:
       label: Connection
-      options: [USB, Wi-Fi, Tailscale, Not connected yet]
+      options: [USB, Wi-Fi, Not connected yet]
   - type: textarea
     id: log
     attributes:
       label: Agent log
       description: >-
-        The end of agent.log: %LOCALAPPDATA%\PhoneBox (Windows), ~/.local/share/PhoneBox (Linux),
-        ~/Library/Application Support/PhoneBox (macOS). Remove anything private first (keys, tokens, calendar URLs,
-        names of your files or sessions).
+        The end of agent.log: %LOCALAPPDATA%\DeskHubAlpha\agent.log. Remove anything private first (keys, tokens,
+        calendar URLs, names of your files or sessions).
       render: text
