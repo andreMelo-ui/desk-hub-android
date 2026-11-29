@@ -6,7 +6,7 @@
 
 **Transforme um celular Android antigo em um painel de mesa para o seu PC com Windows.** FPS dos jogos em tempo real, música, mixer de áudio, agenda, checklist, clima, notícias e as suas ferramentas de IA, tudo numa tela horizontal que fica ao lado do monitor.
 
-> *English:* an alpha fork of [PhoneBox](https://github.com/ersinkoc/phonebox) that turns an old Android phone (tested on a 2016 Galaxy J7, Android 6) into a landscape desk dashboard for a Windows PC: live game FPS/frametime/GPU stats, music player and mixer, calendar, Notion checklist, weather, news and AI-assistant quotas/approvals. USB-first, no cloud, secrets stay on the PC. Install it with an AI assistant: see [Install with AI](#instalar-com-uma-ia-recomendado).
+> *English:* an alpha fork of [PhoneBox](https://github.com/ersinkoc/phonebox) that turns an old Android phone (tested on a Galaxy J7 (2015), Android 6) into a landscape desk dashboard for a Windows PC: live game FPS/frametime/GPU stats, music player and mixer, calendar, Notion checklist, weather, news and AI-assistant quotas/approvals. USB-first, no cloud, secrets stay on the PC. Install it with an AI assistant: see [Install with AI](#instalar-com-uma-ia-recomendado).
 
 **Estado: alpha 0.1.** Funciona de ponta a ponta no aparelho de teste, mas é um projeto jovem: leia os [limites conhecidos](#limites-conhecidos).
 
