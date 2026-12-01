@@ -1,5 +1,9 @@
 <#
 .SYNOPSIS
+  ATENCAO / WARNING: this is the installer of the ORIGINAL PhoneBox (github.com/ersinkoc/phonebox), kept here only because
+  this repository is a fork. It installs PhoneBox, NOT Desk Hub Android. To install Desk Hub use desk-hub/instalar.ps1
+  (see desk-hub/INSTALAR-COM-IA.md).
+
   PhoneBox setup for Windows: installs the latest release, everything it needs, and the phone app.
 
 .DESCRIPTION

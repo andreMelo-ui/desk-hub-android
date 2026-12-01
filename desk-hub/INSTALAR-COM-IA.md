@@ -26,6 +26,7 @@ Regras:
 - Peça a minha confirmação antes de instalar qualquer programa (PowerShell 7, .NET 10, platform-tools do Android).
 - Não reinicie o servidor ADB (nada de "adb kill-server"), não mexa no firewall e não desligue o antivírus.
 - NUNCA peça, leia ou digite senhas, tokens ou chaves minhas. Se algo precisar de uma chave (Notion, Google Agenda), me diga onde colar eu mesmo.
+- Use somente o instalador `desk-hub/instalar.ps1`. Os arquivos `setup.ps1` e `setup.sh` da raiz do repositório são do PhoneBox original e NÃO devem ser executados.
 - Se algo falhar, diagnostique com as mensagens e o log antes de tentar outra coisa.
 - Comece conferindo se o celular está conectado por USB com a Depuração USB ligada.
 ```
@@ -121,3 +122,4 @@ Remove-Item -Recurse $env:LOCALAPPDATA\DeskHub                     # arquivos ba
 4. Nunca pedir, ler ou digitar segredos (tokens do Notion, endereço secreto do Google Agenda, senhas). A pessoa cola na página de configuração do agente.
 5. Não apagar nem sobrescrever nada fora de `%LOCALAPPDATA%\DeskHub`. O PhoneBox oficial (porta 8765, pacote `net.oxog.phonebox.deskpanel`) **não é tocado**.
 6. Se o instalador disser que um SHA-256 não confere, **parar** e avisar a pessoa. Não instalar.
+7. Nunca executar o `setup.ps1` nem o `setup.sh` da raiz do repositório: instalam o PhoneBox original, não o Desk Hub.

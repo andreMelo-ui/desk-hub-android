@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# ATENCAO / WARNING: this is the installer of the ORIGINAL PhoneBox (github.com/ersinkoc/phonebox), kept here only because
+# this repository is a fork. It installs PhoneBox, NOT Desk Hub Android. Desk Hub is installed on Windows with
+# desk-hub/instalar.ps1 (see desk-hub/INSTALAR-COM-IA.md).
+#
 # PhoneBox setup for Linux and macOS: installs the latest release, everything it needs, and the phone app.
 #
 #   curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | bash

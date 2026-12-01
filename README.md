@@ -4,6 +4,8 @@
 
 # Desk Hub Android
 
+[![ci](https://github.com/andreMelo-ui/desk-hub-android/actions/workflows/ci.yml/badge.svg)](https://github.com/andreMelo-ui/desk-hub-android/actions/workflows/ci.yml)
+
 **Transforme um celular Android antigo em um painel de mesa para o seu PC com Windows.** FPS dos jogos em tempo real, música, mixer de áudio, agenda, checklist, clima, notícias e as suas ferramentas de IA, tudo numa tela horizontal que fica ao lado do monitor.
 
 > *English:* an alpha fork of [PhoneBox](https://github.com/ersinkoc/phonebox) that turns an old Android phone (tested on a Galaxy J7 (2015), Android 6) into a landscape desk dashboard for a Windows PC: live game FPS/frametime/GPU stats, music player and mixer, calendar, Notion checklist, weather, news and AI-assistant quotas/approvals. USB-first, no cloud, secrets stay on the PC. Install it with an AI assistant: see [Install with AI](#instalar-com-uma-ia-recomendado).
@@ -71,6 +73,8 @@ O instalador confere o **.NET 10** e o **adb**, acha o celular, baixa o app e o 
 
 Ou baixe os arquivos à mão em **[Releases](https://github.com/andreMelo-ui/desk-hub-android/releases)**: `DeskHub-Alpha-*.apk` (o app), `DeskHub-Agent-*.zip` (o agente do PC) e `SHA256SUMS.txt`.
 
+> **Cuidado:** os arquivos `setup.ps1` e `setup.sh` na raiz do repositório são do **PhoneBox original** e instalam o PhoneBox, **não o Desk Hub**. Para o Desk Hub use só o `desk-hub/instalar.ps1` ou os arquivos da página de Releases.
+
 ## Como funciona
 
 ```
@@ -89,7 +93,7 @@ Ou baixe os arquivos à mão em **[Releases](https://github.com/andreMelo-ui/des
 * O agente **não é exposto à internet**. O celular só pede itens de uma lista fixa; abrir uma matéria ou a página de configuração no PC usa o **id** de algo que o próprio agente listou, nunca um endereço enviado pelo celular.
 * O coletor de FPS é **passivo**: escuta os eventos que o próprio Windows publica (ETW), não injeta nada em jogos, não mexe nas proteções do Windows e não precisa de administrador.
 * **Dados de demonstração:** as imagens deste repositório vêm de `python desk-hub/demo/demo-server.py`, que serve a mesma interface com dados inventados, sem agente e sem celular.
-* Veja [`PRIVACY.md`](PRIVACY.md) e [`SECURITY.md`](SECURITY.md) (do PhoneBox) e [`desk-hub/README.md`](desk-hub/README.md).
+* Para **relatar uma vulnerabilidade**, veja a [`SECURITY.md`](SECURITY.md) (use o relato privado do GitHub, não uma issue pública). O [`PRIVACY.md`](PRIVACY.md) é o do PhoneBox. Mais em [`desk-hub/README.md`](desk-hub/README.md).
 
 ## Limites conhecidos
 
@@ -112,6 +116,18 @@ python desk-hub/demo/demo-server.py --clock 10:24   # ver o painel no navegador 
 ```
 
 Mais: [`desk-hub/README.md`](desk-hub/README.md), [`desk-hub/LEIA-ME-LAB.md`](desk-hub/LEIA-ME-LAB.md) e [`AGENTS.md`](AGENTS.md) (para assistentes de IA).
+
+## O que é o quê neste repositório
+
+Este repositório é um **fork** do PhoneBox e mantém o histórico dele. Para não confundir:
+
+| Pasta ou arquivo | De quem é |
+|---|---|
+| `desk-hub/` (instalador, guia, demonstração, capturas de tela, testes) | **Desk Hub** |
+| `android/app/src/main/assets/www/alpha/` (a interface do painel) | **Desk Hub** |
+| `agent/` | base do PhoneBox, com módulos acrescentados pelo Desk Hub (por exemplo coletor de jogos, Notion, ytmdesktop) |
+| `.github/` (modelos de issue e de pull request, teste automático `ci.yml`), `docs/brand/`, `SECURITY.md`, este `README.md` | **Desk Hub** |
+| `setup.ps1`, `setup.sh`, `docs/` (menos `brand/`), `packaging/`, `bucket/`, `ios/`, `extras/`, `README.PhoneBox.md` | **PhoneBox original**: ficam pelo histórico e pela licença e **não instalam o Desk Hub** |
 
 ## Créditos e licença
 
