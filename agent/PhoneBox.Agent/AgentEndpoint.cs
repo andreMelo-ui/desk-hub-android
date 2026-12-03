@@ -9,6 +9,17 @@ public sealed record AgentEndpoint(int Port = 8810)
     public string SettingsUrl => $"http://127.0.0.1:{Port}/";
     public string MutexName => $@"Local\DeskHubAlpha.Agent.{Port}";
 
+    /// <summary>What a start-with-Windows shortcut must pass to bring up this same agent: the port and the profile it was
+    /// started with. Without them it opens the empty default profile and never finds the phone.</summary>
+    public static string AutostartArguments(string[] args)
+    {
+        var kept = new List<string>();
+        if (args.Contains("--port")) kept.Add($"--port {FromArgs(args).Port}");
+        var config = args.SkipWhile(a => a != "--config").Skip(1).FirstOrDefault();
+        if (config is not null) kept.Add($"--config \"{Path.GetFullPath(config)}\"");
+        return string.Join(' ', kept);
+    }
+
     public static AgentEndpoint FromArgs(string[] args)
     {
         var positions = args.Select((arg, i) => (arg, i)).Where(x => x.arg == "--port").ToArray();

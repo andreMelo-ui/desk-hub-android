@@ -49,6 +49,16 @@ public sealed class EndpointTests
     }
 
     [Fact]
+    public void TheStartWithWindowsShortcutKeepsThePortAndTheProfile()
+    {
+        var config = Path.Combine(Path.GetTempPath(), "test folder", "config.json");
+        Assert.Equal($"--port 18765 --config \"{config}\"",
+            AgentEndpoint.AutostartArguments(["--config", config, "--port", "18765", "--restart"]));
+        Assert.Equal($"--config \"{Path.GetFullPath("profile.json")}\"", AgentEndpoint.AutostartArguments(["--config", "profile.json"]));
+        Assert.Equal("", AgentEndpoint.AutostartArguments([]));
+    }
+
+    [Fact]
     public void RestartPreservesTheConfigPathAndPortAsSeparateArguments()
     {
         var info = AppRestart.StartInfo("PhoneBoxAgent.exe", ["--config", "C:/test folder/config.json", "--port", "18765", "--restart"]);

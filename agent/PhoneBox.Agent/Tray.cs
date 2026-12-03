@@ -139,6 +139,7 @@ public sealed class Tray : IHostedService
             dynamic shell = Activator.CreateInstance(shellType)!;
             dynamic lnk = shell.CreateShortcut(AppPaths.StartupShortcut);
             lnk.TargetPath = Environment.ProcessPath;
+            lnk.Arguments = AgentEndpoint.AutostartArguments(Environment.GetCommandLineArgs()[1..]);
             lnk.WorkingDirectory = Path.GetDirectoryName(Environment.ProcessPath);
             lnk.Description = "PhoneBox agent";
             lnk.Save();
